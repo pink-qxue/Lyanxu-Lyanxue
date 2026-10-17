@@ -5,3 +5,6 @@ uploads/
 screenshots/
 server.log
 .env
+.env.*
+dist-package/
+.workbuddy/
