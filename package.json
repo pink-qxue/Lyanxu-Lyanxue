@@ -1,0 +1,40 @@
+{
+  "name": "lyanxu-relay-node",
+  "version": "1.0.2",
+  "private": true,
+  "type": "module",
+  "description": "澜枢 · 涟雪云 Node 重写版：App 后端即服务（原 PHP + iApp 的 Node 实现）",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js",
+    "initdb": "node src/scripts/init-db.js",
+    "seed": "node src/scripts/seed.js",
+    "web:dev": "vite",
+    "web:build": "vite build",
+    "build": "vite build",
+    "test:api": "node src/scripts/test-api.js"
+  },
+  "dependencies": {
+    "@fastify/cors": "^10.0.2",
+    "@fastify/multipart": "^9.0.3",
+    "@fastify/static": "^8.0.4",
+    "bcryptjs": "^2.4.3",
+    "better-sqlite3": "^11.8.1",
+    "dotenv": "^16.4.7",
+    "fastify": "^5.2.1",
+    "knex": "^3.1.0",
+    "mysql2": "^3.12.0",
+    "node-cron": "^3.0.3",
+    "nodemailer": "^6.9.16",
+    "vue-router": "^4.6.4",
+    "zod": "^3.24.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^5.2.1",
+    "vite": "^5.4.14",
+    "vue": "^3.5.13"
+  }
+}
