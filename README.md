@@ -76,7 +76,8 @@ npm run initdb && npm run seed
 │   ├── routes/api/         用户侧 39 个接口（6 组）
 │   ├── routes/admin/       管理侧 API（10 个域）
 │   └── scripts/            init-db / seed / test-api
-└── web/                    管理端（Vue 3 + Vite）
+├── web/                    管理端（Vue 3 + Vite，浏览器网页版）
+└── mobile/                 移动端（uni-app + Vue 3，可打包 App / H5 / 小程序）
 ```
 
 ---

@@ -262,7 +262,9 @@ export default function register(app) {
 
   /* ---------------- 资料修改 ---------------- */
   route(app, '/api/user_modify_pass', async (p) => {
-    const s = await locateApp(p)
+    // 注意：本接口的 password 是「新密码」，不能让 locateApp 拿它去校验站长密码，
+    // 否则会一直返回「API不存在或账号不匹配」。
+    const s = await locateApp({ appid: p.appid, backstage: p.backstage, user: p.user, pass: p.pass })
     if (!s.ok) return s.res
     const m = await member(s.app, p)
     if (!m.ok) return m.res
