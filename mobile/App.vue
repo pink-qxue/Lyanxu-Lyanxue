@@ -141,12 +141,19 @@ button {
 .input,
 .textarea {
   width: 100%;
+  display: block;
   background: #fbfaf7;
   border: 1rpx solid #e3e0d7;
   border-radius: 10rpx;
   padding: 20rpx 22rpx;
   font-size: 28rpx;
   color: #16181a;
+}
+
+.input {
+  /* 显式高度：uni-app H5 下 input 外层没有高度时，内层可点击区域会塌陷 */
+  height: 88rpx;
+  line-height: 48rpx;
 }
 
 .textarea {

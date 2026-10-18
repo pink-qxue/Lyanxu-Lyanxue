@@ -30,7 +30,7 @@ cp .env.example .env        # 默认 SQLite，无需装数据库
 npm run initdb              # 建表（直接执行 schema.sql，15 张表）
 npm run seed                # 演示数据：站长 + 应用 + 商品 + 卡密
 npm run build               # 构建管理端网页（web/dist）
-npm start                   # http://127.0.0.1:3000
+npm start                   # 本地 http://127.0.0.1:3000
 ```
 
 打开浏览器 → 用 `admin / admin123` 登录 → 左侧「我的应用」里能看到 `demo0001` 和它的密钥。
@@ -92,8 +92,10 @@ npm run initdb && npm run seed
 
 布尔值同为字符串 `'true'`/`'false'`，时间统一秒级整数。
 
+> 线上地址：`http://cloud.lyanxu.cn:106`（管理后台 / 移动端接口同一域名，Nginx 反代到 127.0.0.1:3000）
+
 ```bash
-curl -X POST http://127.0.0.1:3000/api/user_api_land \
+curl -X POST http://cloud.lyanxu.cn:106/api/user_api_land \
   -d "backstage=admin&appid=demo0001&user=tester&pass=123456"
 # {"code":"1","msg":"登录成功","name":"测试用户","coin":110,...}
 ```
