@@ -100,7 +100,8 @@ curl -X POST http://cloud.lyanxu.cn:106/api/user_api_land \
 # {"code":"1","msg":"登录成功","name":"测试用户","coin":110,...}
 ```
 
-**移动端**（Vue H5）直接调 `/api/*`，不需要单独前端；
+**移动端**（uni-app，`mobile/`）是**站长管理台**：登录走 `/admin/api/login`（Bearer 令牌），
+登录后管理用户 / 卡密 / 商品 / 反馈；终端用户侧的 `/api/*` 仍按老约定（`appid + backstage + user + pass`），留给 App 客户端。
 **电脑端**用浏览器打开管理后台（本仓库 `web/` 构建产物由 Node 服务托管）。
 
 ---
@@ -108,7 +109,9 @@ curl -X POST http://cloud.lyanxu.cn:106/api/user_api_land \
 ## 四、验收
 
 ```bash
-npm run test:api
+npm run test:api                        # 接口验收（24 项）
+node scripts/admin-mobile-smoke.mjs     # 站长移动端冒烟（55 项）
+node scripts/vue-check.mjs              # 移动端 .vue 逐个编译
 ```
 
 覆盖 SPEC §9 的验收标准，23 项：

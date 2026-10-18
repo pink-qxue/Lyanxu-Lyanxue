@@ -1,145 +1,114 @@
 <template>
   <view class="page">
-    <!-- 搜索 -->
-    <view class="search">
-      <input
-        class="input grow"
-        v-model.trim="keyword"
-        placeholder="搜索商品名称或介绍"
-        placeholder-class="placeholder"
-        confirm-type="search"
-        @confirm="doSearch"
-      />
-      <button class="btn btn-sm" style="width: 140rpx" @click="doSearch">搜索</button>
-      <button v-if="keyword" class="btn btn-sm btn-ghost" style="width: 120rpx" @click="clearSearch">清空</button>
-    </view>
-
-    <view class="row between" style="padding: 4rpx 6rpx 16rpx">
-      <text class="tiny faint mono">{{ list.length }} ITEMS</text>
-      <text v-if="profile" class="tiny" :class="profile.vip === 'true' ? '' : 'faint'" :style="profile.vip === 'true' ? 'color:#d0450f' : ''">
-        {{ profile.vip === 'true' ? '会员折扣已生效' : '开通会员享折扣' }}
-      </text>
-    </view>
-
-    <view v-if="!loading && !list.length" class="card">
-      <view class="empty">暂无商品</view>
-    </view>
-
-    <view v-for="it in list" :key="it.id" class="card item" @click="open(it)">
-      <view class="row between">
-        <view class="grow">
-          <view class="name">{{ it.name }}</view>
-          <view class="tiny faint" style="margin-top: 6rpx">{{ it.introduce || '暂无介绍' }}</view>
-        </view>
-        <view class="badge" :class="it.type === 'vip' ? 'badge-accent' : ''">{{ it.type === 'vip' ? '会员' : '兑换码' }}</view>
+    <view class="toolbar">
+      <view class="grow">
+        <view class="small strong">{{ list.length }} 个商品</view>
+        <view class="tiny faint">只有「上架中」的商品会出现在 App 商城</view>
       </view>
+      <button class="btn btn-primary btn-sm" style="width: 160rpx" @click="goEdit('')">+ 新建</button>
+    </view>
 
-      <view class="row between" style="margin-top: 18rpx">
-        <view class="row" style="align-items: baseline; gap: 10rpx">
-          <text class="price mono">{{ priceOf(it) }}</text>
-          <text class="tiny faint">金币</text>
-          <text v-if="discounted(it)" class="tiny faint" style="text-decoration: line-through">{{ it.coin }}</text>
+    <view class="card card-flat">
+      <view v-if="!list.length" class="empty">{{ loading ? '加载中…' : '还没有商品，点右上角新建' }}</view>
+      <view v-for="it in list" :key="it.id" class="li block">
+        <view class="row between">
+          <view class="grow">
+            <view class="row" style="gap: 10rpx">
+              <text class="li-title ellipsis" style="max-width: 55%">{{ it.name }}</text>
+              <view class="badge" :class="it.type === 'vip' ? 'badge-accent' : ''">{{ it.type === 'vip' ? '会员' : '文本' }}</view>
+            </view>
+            <view class="li-sub">
+              <text class="mono">{{ it.coin }} 金币</text>
+              <text class="faint"> · 库存 {{ it.stock }} · 已售 {{ it.sold }}</text>
+            </view>
+          </view>
+          <view class="badge" :class="it.status === 'on_sale' ? 'badge-ok' : 'badge-warn'">
+            {{ it.status === 'on_sale' ? '上架中' : '已下架' }}
+          </view>
         </view>
-        <view class="tiny faint">
-          {{ stockText(it) }}
+
+        <view class="row" style="gap: 12rpx; margin-top: 18rpx">
+          <button class="btn btn-sm grow" @click="toggle(it)">{{ it.status === 'on_sale' ? '下架' : '上架' }}</button>
+          <button class="btn btn-sm grow" @click="goEdit(it.id)">编辑</button>
+          <button class="btn btn-sm btn-danger" style="width: 130rpx" @click="remove(it)">删除</button>
         </view>
       </view>
     </view>
+
+    <view class="footer">PULL DOWN TO REFRESH</view>
   </view>
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+import { ref } from 'vue'
 import { onShow, onPullDownRefresh } from '@dcloudio/uni-app'
-import { request } from '@/utils/request.js'
-import { store } from '@/utils/store.js'
+import { store, isLogin } from '@/utils/store.js'
+import { shopList, shopSave, shopDelete } from '@/utils/api.js'
+import { toastOk, confirm } from '@/utils/format.js'
 
-const keyword = ref('')
 const list = ref([])
 const loading = ref(false)
-const profile = computed(() => store.profile)
 
-const isVip = computed(() => profile.value?.vip === 'true')
-
-function discounted(it) {
-  return isVip.value && Number(it.fracture) < 1 && Number(it.coin) > 0
-}
-
-/** 与后端一致：floor(原价 × 折扣)，有价商品最低 1 金币 */
-function priceOf(it) {
-  const base = Number(it.coin) || 0
-  if (!Number(it.coin)) return 0
-  const d = isVip.value ? Number(it.fracture) || 1 : 1
-  let paid = Math.floor(base * d)
-  if (base > 0 && paid < 1) paid = 1
-  return paid
+function guard() {
+  if (!isLogin()) {
+    uni.reLaunch({ url: '/pages/login/login' })
+    return false
+  }
+  if (!store.appid) {
+    uni.showModal({ title: '还没有应用', content: '请先在「我的」里创建应用', showCancel: false })
+    return false
+  }
+  return true
 }
 
 async function load() {
+  if (!guard()) return
   loading.value = true
   try {
-    const r = await request('/api/shop_api_list', {}, { silent: true })
+    const r = await shopList()
     list.value = r.list || []
   } catch (e) {
-    list.value = []
   } finally {
     loading.value = false
+    uni.stopPullDownRefresh()
   }
 }
 
-async function doSearch() {
-  if (!keyword.value) return load()
-  loading.value = true
+async function toggle(it) {
+  const next = it.status === 'on_sale' ? 'off_sale' : 'on_sale'
   try {
-    const r = await request('/api/shop_api_search', { keyword: keyword.value }, { silent: true })
-    list.value = r.list || []
-  } catch (e) {
-    list.value = []
-  } finally {
-    loading.value = false
-  }
+    await shopSave({ id: it.id, status: next })
+    toastOk(next === 'on_sale' ? '已上架' : '已下架')
+    load()
+  } catch (e) {}
 }
 
-function clearSearch() {
-  keyword.value = ''
-  load()
+async function remove(it) {
+  if (!(await confirm(`删除商品「${it.name}」？已产生的订单不会回滚。`, '删除确认'))) return
+  try {
+    await shopDelete(it.id)
+    toastOk('已删除')
+    load()
+  } catch (e) {}
 }
 
-function stockText(it) {
-  return Number(it.stock) < 0 ? '不限量' : '库存 ' + it.stock
-}
-
-function open(it) {
-  uni.navigateTo({ url: '/pages/shop/detail?id=' + encodeURIComponent(it.id) })
+function goEdit(id) {
+  uni.navigateTo({ url: '/pages/shop/edit' + (id ? '?id=' + encodeURIComponent(id) : '') })
 }
 
 onShow(load)
-onPullDownRefresh(async () => {
-  await (keyword.value ? doSearch() : load())
-  uni.stopPullDownRefresh()
-})
+onPullDownRefresh(load)
 </script>
 
 <style scoped>
-.search {
+.toolbar {
   display: flex;
   align-items: center;
-  gap: 14rpx;
   margin-bottom: 18rpx;
+  gap: 16rpx;
 }
 
-.item {
-  padding: 24rpx 24rpx;
-}
-
-.name {
-  font-size: 30rpx;
-  font-weight: 600;
-}
-
-.price {
-  font-size: 42rpx;
-  font-weight: 700;
-  color: #d0450f;
+.li.block {
+  display: block;
 }
 </style>

@@ -1,15 +1,15 @@
 import { APP } from '@/config.js'
-import { store, clearProfile, isLogin } from '@/utils/store.js'
+import { store, clearAuth } from '@/utils/store.js'
 import { toast } from '@/utils/format.js'
 
 /**
- * 统一请求封装
+ * 统一请求封装（站长管理台）
  *
  * 后端约定：
  *   - POST + application/x-www-form-urlencoded
- *   - 每个请求必须带 appid + backstage（站长账号）
- *   - 需要终端用户身份的接口再带 user + pass
- *   - 响应 code 是字符串：'1' 成功 / '-1' 失败 / '0' 功能关闭 / '-2' 封禁
+ *   - 鉴权用 Authorization: Bearer <token>
+ *   - 除登录/注册外，绝大多数管理接口还需要 appid（指明操作哪个应用）
+ *   - 响应 code 是字符串：'1' 成功 / '-1' 失败 / '0' 功能关闭
  */
 
 const str = (v) => (v === undefined || v === null ? '' : String(v))
@@ -30,19 +30,38 @@ function parse(data) {
   }
 }
 
+let leaving = false
+
+/** 令牌失效 → 清空登录态并回登录页（只跳一次，避免并发请求重复跳转） */
+function backToLogin(msg) {
+  clearAuth()
+  if (leaving) return
+  leaving = true
+  uni.showToast({ title: msg || '登录已失效', icon: 'none' })
+  setTimeout(() => {
+    leaving = false
+    uni.reLaunch({ url: '/pages/login/login' })
+  }, 600)
+}
+
 /**
- * @param {string} path  接口路径，如 '/api/user_api_land'
+ * @param {string} path   接口路径，如 '/admin/api/user_list'
  * @param {object} params 业务参数
- * @param {object} opt   { auth 是否附加登录态(默认 true), silent 是否静默, loading 是否显示加载态 }
+ * @param {object} opt
+ *    auth     是否带 Bearer 令牌（默认 true）
+ *    appid    是否自动附加当前 appid（默认 true）
+ *    silent   失败时不弹 toast（默认 false）
+ *    loading  是否显示加载态
+ *    noRedirect  令牌失效时是否不自动跳登录页
  */
 export function request(path, params = {}, opt = {}) {
-  const { auth = true, silent = false, loading = false, loadingText = '加载中' } = opt
+  const { auth = true, appid = true, silent = false, loading = false, loadingText = '加载中', noRedirect = false } = opt
 
-  const body = { appid: APP.appid, backstage: APP.backstage, ...params }
-  if (auth && isLogin()) {
-    body.user = store.profile.username
-    body.pass = store.profile.pass
-  }
+  const body = { ...params }
+  if (appid && store.appid && body.appid === undefined) body.appid = store.appid
+
+  const header = { 'content-type': 'application/x-www-form-urlencoded' }
+  if (auth && store.token) header.Authorization = 'Bearer ' + store.token
 
   if (loading) uni.showLoading({ title: loadingText, mask: true })
 
@@ -51,36 +70,40 @@ export function request(path, params = {}, opt = {}) {
       url: APP.baseUrl + path,
       method: 'POST',
       timeout: 20000,
-      header: { 'content-type': 'application/x-www-form-urlencoded' },
+      header,
       data: encode(body),
       success(res) {
         if (loading) uni.hideLoading()
+
+        if (res.statusCode === 404) {
+          if (!silent) toast('接口不存在（' + path + '）')
+          return reject({ code: '-1', msg: '接口不存在' })
+        }
+        if (res.statusCode >= 500) {
+          if (!silent) toast('服务器错误 ' + res.statusCode)
+          return reject({ code: '-1', msg: '服务器错误' })
+        }
+
         const d = parse(res.data)
         if (!d || typeof d !== 'object') {
           if (!silent) toast('服务器返回异常')
           return reject(new Error('bad-response'))
         }
+
         const code = String(d.code)
         if (code === '1') return resolve(d)
 
-        if (code === '-2') {
-          clearProfile()
-          uni.showModal({
-            title: '账号已被封禁',
-            content: d.msg || '请联系站长处理',
-            showCancel: false,
-          })
+        const msg = d.msg || '操作失败'
+        if (/登录状态已失效|请重新登录|令牌/.test(msg)) {
+          if (noRedirect) {
+            clearAuth()
+            return reject(d)
+          }
+          backToLogin(msg)
           return reject(d)
         }
-        if (code === '0') {
-          uni.showModal({
-            title: '功能未开放',
-            content: d.msg || '该功能暂未开启',
-            showCancel: false,
-          })
-          return reject(d)
-        }
-        if (!silent) toast(d.msg || '操作失败')
+
+        if (!silent) toast(msg)
         return reject(d)
       },
       fail(err) {
@@ -90,18 +113,4 @@ export function request(path, params = {}, opt = {}) {
       },
     })
   })
-}
-
-/** 需要登录才能做的动作：未登录时引导去登录页 */
-export function requireLogin() {
-  if (isLogin()) return true
-  uni.showModal({
-    title: '需要登录',
-    content: '登录后才能使用该功能',
-    confirmText: '去登录',
-    success: (r) => {
-      if (r.confirm) uni.navigateTo({ url: '/pages/login/login' })
-    },
-  })
-  return false
 }

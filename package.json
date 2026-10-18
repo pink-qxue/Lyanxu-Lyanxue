@@ -1,6 +1,6 @@
 {
   "name": "lyanxu-relay-node",
-  "version": "1.0.3",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
   "description": "澜枢 · 涟雪云 Node 重写版：App 后端即服务（原 PHP + iApp 的 Node 实现）",

@@ -1,11 +1,17 @@
 <script>
-import { request } from '@/utils/request.js'
-import { isLogin, store } from '@/utils/store.js'
+import { isLogin, saveAuth, clearAuth } from '@/utils/store.js'
+import { adminMe } from '@/utils/api.js'
 
 export default {
   onLaunch() {
-    // 启动打点（接口不要求登录，登录了就带上用户）
-    request('/api/statistics_add', isLogin() ? { user: store.profile.username } : {}, { auth: false, silent: true }).catch(() => {})
+    // 有本地令牌就先静默校验一次，顺便把应用列表刷新到最新
+    if (!isLogin()) return
+    adminMe()
+      .then((r) => saveAuth({ admin: r.admin, apps: r.apps }))
+      .catch(() => {
+        // 令牌失效：清掉即可，真正跳登录由页面里的 requireLogin 负责
+        clearAuth()
+      })
   },
   onShow() {},
   onHide() {},
@@ -40,7 +46,9 @@ view,
 text,
 input,
 textarea,
-button {
+button,
+picker,
+scroll-view {
   box-sizing: border-box;
 }
 
@@ -56,6 +64,11 @@ button {
   border-radius: 12rpx;
   padding: 28rpx 26rpx;
   margin-bottom: 20rpx;
+}
+
+.card-flat {
+  padding: 0;
+  overflow: hidden;
 }
 
 .card-hd {
@@ -85,6 +98,10 @@ button {
   min-width: 0;
 }
 
+.gap {
+  gap: 16rpx;
+}
+
 .grid-2 {
   display: flex;
   flex-wrap: wrap;
@@ -112,6 +129,10 @@ button {
   font-size: 22rpx;
 }
 
+.strong {
+  font-weight: 600;
+}
+
 .mono,
 .num {
   font-family: 'SF Mono', 'JetBrains Mono', Menlo, Consolas, monospace;
@@ -131,6 +152,12 @@ button {
   color: #8a8d91;
   letter-spacing: 1rpx;
   margin-bottom: 10rpx;
+}
+
+.ellipsis {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* ========== 表单 ========== */
@@ -179,6 +206,11 @@ button {
   background: #fff;
   color: #16181a;
   border: 1rpx solid #d9d6cc;
+  line-height: 1;
+}
+
+.btn::after {
+  border: none;
 }
 
 .btn-primary {
@@ -193,6 +225,12 @@ button {
   color: #6f7175;
 }
 
+.btn-danger {
+  background: #fff;
+  border-color: #f0cfcf;
+  color: #c62f2f;
+}
+
 .btn-block {
   width: 100%;
 }
@@ -201,6 +239,7 @@ button {
   height: 62rpx;
   font-size: 25rpx;
   padding: 0 22rpx;
+  border-radius: 8rpx;
 }
 
 .btn-disabled {
@@ -239,6 +278,78 @@ button {
   color: #b45309;
 }
 
+.badge-danger {
+  border-color: #f0cfcf;
+  background: #fdf2f2;
+  color: #c62f2f;
+}
+
+/* ========== 列表 ========== */
+.li {
+  display: flex;
+  align-items: center;
+  padding: 24rpx 26rpx;
+  border-bottom: 1rpx solid #f1eee6;
+  background: #fff;
+}
+
+.li:last-child {
+  border-bottom: none;
+}
+
+.li-title {
+  font-size: 28rpx;
+  font-weight: 600;
+}
+
+.li-sub {
+  font-size: 23rpx;
+  color: #8a8d91;
+  margin-top: 6rpx;
+}
+
+.avatar {
+  width: 76rpx;
+  height: 76rpx;
+  border-radius: 10rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #fff2ea;
+  color: #d0450f;
+  font-size: 30rpx;
+  font-weight: 700;
+  margin-right: 20rpx;
+  flex-shrink: 0;
+}
+
+/* ========== 分段筛选 ========== */
+.seg {
+  display: flex;
+  background: #f1eee6;
+  border-radius: 10rpx;
+  padding: 6rpx;
+  margin-bottom: 20rpx;
+}
+
+.seg-item {
+  flex: 1;
+  height: 62rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 25rpx;
+  color: #6f7175;
+  border-radius: 8rpx;
+}
+
+.seg-item.on {
+  background: #fff;
+  color: #16181a;
+  font-weight: 600;
+  box-shadow: 0 1rpx 4rpx rgba(0, 0, 0, 0.06);
+}
+
 /* ========== 其它 ========== */
 .empty {
   padding: 70rpx 0;
@@ -255,5 +366,14 @@ button {
 
 .tap {
   opacity: 0.7;
+}
+
+.footer {
+  text-align: center;
+  padding: 30rpx 0 10rpx;
+  letter-spacing: 1rpx;
+  color: #9b9d9f;
+  font-size: 21rpx;
+  font-family: 'SF Mono', 'JetBrains Mono', Menlo, Consolas, monospace;
 }
 </style>
