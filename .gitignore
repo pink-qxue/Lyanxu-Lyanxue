@@ -1,17 +1,30 @@
+# 依赖与构建产物
 node_modules/
 web/dist/
+dist-package/
+mobile/unpackage/
+
+# 本地数据、日志、上传物
 data/
 uploads/
-screenshots/
 server.log
+*.log
+
+# 环境变量（只提交示例）
 .env
 .env.*
-dist-package/
-.workbuddy/
-mobile/unpackage/
-mobile-x/unpackage/
+!.env.example
+
+# 本地回滚存档（正式移动端是 mobile/，uni-app x 版不入库）
+mobile-x/
 mobile.zip
+
+# 本地截图 / 临时素材
+screenshots/
 微信图片_*.png
-# 编辑器（HBuilderX / HBuilderV）本地状态，不入库
+*.png.tmp
+
+# 编辑器（HBuilderX / HBuilderV）与工具本地状态
+.workbuddy/
 .hbuilderx/
 .hbuilderv/

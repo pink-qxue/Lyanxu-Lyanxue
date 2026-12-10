@@ -1,98 +1,197 @@
-# 澜枢 · 涟雪云｜Lyanxu Lyanxue
+# 澜枢 · 涟雪云
 
-> **涟雪云 SaaS 多用户云后台管理系统** —— 面向移动应用开发者的「App 后端即服务」平台。
-> 站长注册后创建应用（appid + 密钥），即可为任意 App 开通用户系统、签到、金币、卡密、商城、公告、文档、反馈等完整后端能力，并配套浏览器管理后台。
-
-## ✨ 特性
-
-- 🔌 **App 后端即服务**：39 个用户侧接口 + 11 个管理域 API，覆盖注册登录、签到、金币、卡密、商城、文档、反馈、统计
-- 🖥 **浏览器管理后台**：Vue 3 + Vite，10 个页面（概览 / 用户 / 卡密 / 商城 / 内容发布 / 源码审核 / 反馈 / 我的应用 / 个人中心 / 接口文档）
-- ⚡ **统一 Node 风格 API**：`/api/xxx` 干净路径，GET / POST 通吃，表单编码取参，`code` 字符串协议
-- 🔐 **安全内建**：bcrypt 密码哈希、HMAC 管理端令牌、卡密 / 库存 / 金币 / 支付四处条件更新防并发、接口级功能开关
-- 💾 **双数据库**：生产 MySQL 8，本地 SQLite 开箱即跑（无需装库）
-- ✉️ **可选集成**：SMTP 邮件验证码、易支付充值（未配置时自动进入开发模式）
-- 🎬 **终末地风格开场动画**：首次 15s / 日常 2.6s，均可跳过
-
-## 🧰 技术栈
-
-- 运行时：Node 20+ / Fastify 5（ESM）
-- 数据库：MySQL 8（生产）/ SQLite（本地）
-- 管理端：Vue 3 + Vite
-- 依赖：bcryptjs、nodemailer、node-cron
+面向移动应用开发者的 App 后端即服务（BaaS）平台。站长注册后创建应用（appid + 密钥），即可为任意 App 接入用户系统、签到、金币、卡密、商城、公告、文档、反馈等能力，并配套浏览器管理后台与移动端管理台。
 
 ---
 
-## 一、五分钟跑起来
+## 目录
+
+- [快速开始](#快速开始)
+- [账号与角色](#账号与角色)
+- [功能地图](#功能地图)
+- [目录结构](#目录结构)
+- [数据模型](#数据模型)
+- [接口约定](#接口约定)
+- [环境变量](#环境变量)
+- [部署](#部署)
+- [脚本与校验](#脚本与校验)
+- [文档](#文档)
+
+---
+
+## 快速开始
+
+环境要求：Node.js 20+、npm。默认使用 SQLite，开箱即跑，不需要安装数据库。
 
 ```bash
 npm install
-cp .env.example .env        # 默认 SQLite，无需装数据库
-npm run initdb              # 建表（直接执行 schema.sql，15 张表）
-npm run seed                # 演示数据：站长 + 应用 + 商品 + 卡密
-npm run build               # 构建管理端网页（web/dist）
-npm start                   # 本地 http://127.0.0.1:3000
+cp .env.example .env
+npm run initdb
+npm run seed
+npm run web:build
+npm start
 ```
 
-打开浏览器 → 用 `admin / admin123` 登录 → 左侧「我的应用」里能看到 `demo0001` 和它的密钥。
+浏览器打开 <http://127.0.0.1:3000>，使用演示账号 `admin / admin123` 登录。
 
-> 3000 端口被占用时：`PORT=3210 npm start`。
-
-### 切到 MySQL
+端口冲突时指定端口：
 
 ```bash
-# 1. 建库
+PORT=3210 npm start
+```
+
+切换到 MySQL：
+
+```bash
 mysql -uroot -p -e "CREATE DATABASE lyanxu DEFAULT CHARSET utf8mb4;"
-# 2. .env 里改
-DB_CLIENT=mysql
-MYSQL_HOST=127.0.0.1
-MYSQL_USER=root
-MYSQL_PASSWORD=你的密码
-MYSQL_DATABASE=lyanxu
-# 3. 建表 + 演示数据
+# 修改 .env：DB_CLIENT=mysql，并填写 MYSQL_HOST / USER / PASSWORD / DATABASE
 npm run initdb && npm run seed
 ```
 
-`schema.sql` 是 MySQL 语法，生产直接导入即可；SQLite 只在本地开发时由程序做语法降级。
+`schema.sql` 使用 MySQL 语法，SQLite 由程序在初始化时做语法降级。
 
 ---
 
-## 二、目录
+## 账号与角色
+
+平台有三类身份，数据各自独立，互不相通：
+
+| 身份 | 数据表 | 登录入口 | 能做什么 |
+| --- | --- | --- | --- |
+| 站长 | `admin` | 管理后台 / 移动端「我的」 | 管理自己应用的用户、卡密、商品、内容、反馈；绑定 QQ 后显示头像；用平台卡密兑换会员 |
+| 平台管理员 | `admin` 表中 `is_platform=1` 的账号，以及 `platform_admins` | 登录后从顶栏进入平台后台 | 管理全站站长、应用、站长社区、操作日志、平台卡密 |
+| 终端用户 | `app_users` | App 客户端 `/api/*` | 注册登录、签到、金币、兑换、商城、论坛 |
+
+约定：
+
+- `admin` 账号同时是平台管理员，登录后可在顶栏切换进入平台后台。
+- `demo0001` 是平台本体的应用，平台侧数据（站长社区、应用卡密、统计等）挂在它下面。
+- 平台后台的「社区管理」指向站长社区（`boss_*` 表）；站长后台的「社区管理」指向应用内论坛（`forum_*` 表）。
+
+---
+
+## 功能地图
+
+**站长后台**（浏览器 `web/`、移动端 `mobile/`）
+
+- 概览：全站指标、今日启动、待处理反馈、社区动态
+- 用户管理：终端用户列表、金币、会员、封禁、详情
+- 卡密管理：批量生成金币 / 会员卡密、作废、删除、兑换记录
+- 商城管理：商品、库存、订单、折扣与会员价
+- 内容发布：公告、文档、源码、反馈回复、版本发布与强制更新
+- 论坛管理：板块、帖子、回复、精华 / 置顶 / 锁定
+- 站长社区：发帖、回复、点赞，支持 QQ 头像与楼中楼展示
+- 个人中心：应用管理、QQ 绑定、会员兑换、API 密钥、主题切换
+
+**平台后台**（仅平台管理员）
+
+- 概览：全站指标、趋势、应用排行
+- 站长管理：站长列表与状态管理
+- 应用管理：全平台应用列表、冻结与删除
+- 社区管理：站长社区帖子、回复、板块管理
+- 卡密管理：跨应用发卡、平台卡密发放、作废与删除
+- 终端用户、操作日志、平台账号管理
+
+**更新检测**（供 App 客户端调用，免令牌）
 
 ```
-├── schema.sql              权威库结构（15 张表，含原版字段对照注释）
-├── SPEC.md                 实施规格书（39 接口逐条规格）
-├── src/
-│   ├── index.js            启动 + 定时清理（过期验证码/卡密）
-│   ├── app.js              Fastify 实例、表单解析器、静态资源
-│   ├── db.js               Knex（mysql2 / better-sqlite3）
-│   ├── core/
-│   │   ├── response.js     ok() / fail() / closed() / banned()
-│   │   ├── scope.js        站长凭据、终端用户凭据、密钥校验
-│   │   ├── coin.js         金币增减 + 流水（原子更新）
-│   │   ├── time.js         秒级时间、本地时区归日、会员时长
-│   │   ├── mail.js         nodemailer（应用级 / 全局 SMTP / 开发模式）
-│   │   ├── token.js        管理端令牌（HMAC，无第三方依赖）
-│   │   └── route.js        干净路径注册、query+body 合并取参
-│   ├── routes/api/         用户侧 39 个接口（6 组）
-│   ├── routes/admin/       管理侧 API（10 个域）
-│   └── scripts/            init-db / seed / test-api
-├── web/                    管理端（Vue 3 + Vite，浏览器网页版）
-└── mobile/                 移动端（uni-app + Vue 3，可打包 App / H5 / 小程序）
+GET|POST /api/app_update?appid=demo0001
+→ { "version": "1.2.0", "content": "...", "link": "...", "force": false }
 ```
 
 ---
 
-## 三、接口约定
+## 目录结构
+
+```
+.
+├── README.md                 项目说明
+├── SPEC.md                   接口规格书
+├── PLAN.md                   实施计划
+├── schema.sql                数据库结构（25 张表）
+├── package.json              依赖与命令
+├── .env.example              环境变量示例
+├── vite.config.js            管理端构建配置
+├── src/                      服务端
+│   ├── index.js              启动入口 + 定时清理任务
+│   ├── app.js                Fastify 实例、表单解析器、静态资源
+│   ├── config.js             环境配置读取
+│   ├── db.js                 Knex 连接与列迁移
+│   ├── core/                 公共能力
+│   │   ├── response.js       统一响应 ok / fail / closed / banned
+│   │   ├── route.js          干净路径注册、query + body 取参
+│   │   ├── scope.js          站长 / 终端用户凭据与密钥校验
+│   │   ├── token.js          管理端令牌（HMAC）
+│   │   ├── validate.js       参数校验
+│   │   ├── coin.js           金币增减与流水
+│   │   ├── time.js           时间格式、会员时长
+│   │   ├── ids.js            ID 与卡密生成
+│   │   ├── mail.js           SMTP 与开发模式
+│   │   └── passport.js       统一账号对接
+│   ├── routes/
+│   │   ├── api/              终端用户接口
+│   │   ├── admin/            站长端接口
+│   │   └── platform/         平台端接口
+│   └── scripts/              建表、演示数据、接口测试、平台初始化
+├── web/                      浏览器管理后台（Vue 3 + Vite）
+│   ├── src/
+│   │   ├── views/            页面
+│   │   ├── components/       公共组件
+│   │   ├── router.js         路由
+│   │   ├── api.js            请求封装
+│   │   ├── store.js          登录态
+│   │   └── pstore.js         平台登录态
+│   └── dist/                 构建产物（由 npm run web:build 生成）
+├── mobile/                   移动端管理台（uni-app + Vue 3）
+│   ├── App.vue               全局样式与主题
+│   ├── pages/                22 个页面
+│   ├── components/           4 个公共组件
+│   ├── utils/                请求、登录态、主题、格式化
+│   ├── pages.json            路由与窗口配置
+│   └── manifest.json         应用配置
+└── scripts/                  开发辅助脚本
+    ├── pack.py               服务端打包
+    ├── pack-mobile.py        移动端打包
+    ├── vue-check.mjs         页面编译校验
+    ├── *-test.mjs            接口与场景测试
+    └── shot-*.mjs / ui-*.mjs 截图与界面校验
+```
+
+---
+
+## 数据模型
+
+共 25 张表，按用途分为五组：
+
+| 分组 | 表 |
+| --- | --- |
+| 身份与租户 | `admin`、`api_apps`、`app_users`、`platform_admins` |
+| 资产与交易 | `app_coins`、`redeem_codes`、`shop_items`、`shop_orders`、`pay_orders` |
+| 内容与运营 | `documents`、`feedbacks`、`sources`、`releases`、`notices`、`stats`、`verify_codes` |
+| 应用论坛 | `forum_boards`、`forum_posts`、`forum_replies`、`forum_likes` |
+| 站长社区 | `boss_boards`、`boss_posts`、`boss_replies`、`boss_likes`、`platform_logs` |
+
+两个关键字段：
+
+- `admin.is_platform`：标记站长账号同时拥有平台管理员权限。
+- `redeem_codes.scope`：`app` 是发给终端用户的应用卡密；`platform` 是平台发给站长、只能兑换会员天数的平台卡密。
+- `releases.force`：移动端是否强制更新。
+
+以上列由 `db.js` 的 `ensureColumns()` 在服务启动时自动补齐，不需要手工执行 SQL。
+
+---
+
+## 接口约定
 
 | 要求 | 实现 |
 | --- | --- |
-| 路径无后缀 | 统一 Node 风格 `/api/x`，GET/POST 都收（不再注册旧后缀别名） |
-| `application/x-www-form-urlencoded` | 根实例注册解析器（Fastify 默认只认 JSON，会 415） |
-| `code` 是字符串 | `'1'` 成功 / `'-1'` 失败 / `'0'` 功能关闭 / `'-2'` 封禁 |
+| 路径无后缀 | 统一 `/api/xxx`、`/admin/api/xxx`、`/platform/api/xxx`，GET / POST 均可 |
+| 编码 | `application/x-www-form-urlencoded`，JSON 亦可 |
+| `code` 类型 | 字符串：`'1'` 成功、`'-1'` 失败、`'0'` 功能关闭、`'-2'` 封禁 |
+| 布尔值 | 字符串 `'true'` / `'false'` |
+| 时间 | 秒级整数 |
 
-布尔值同为字符串 `'true'`/`'false'`，时间统一秒级整数。
-
-> 线上地址：`http://cloud.lyanxu.cn:106`（管理后台 / 移动端接口同一域名，Nginx 反代到 127.0.0.1:3000）
+线上地址：<http://cloud.lyanxu.cn:106>
 
 ```bash
 curl -X POST http://cloud.lyanxu.cn:106/api/user_api_land \
@@ -100,59 +199,59 @@ curl -X POST http://cloud.lyanxu.cn:106/api/user_api_land \
 # {"code":"1","msg":"登录成功","name":"测试用户","coin":110,...}
 ```
 
-**移动端**（uni-app，`mobile/`）是**站长管理台**：登录走 `/admin/api/login`（Bearer 令牌），
-登录后管理用户 / 卡密 / 商品 / 反馈；终端用户侧的 `/api/*` 仍按老约定（`appid + backstage + user + pass`），留给 App 客户端。
-**电脑端**用浏览器打开管理后台（本仓库 `web/` 构建产物由 Node 服务托管）。
+---
+
+## 环境变量
+
+复制 `.env.example` 为 `.env` 后按需修改。
+
+| 变量 | 说明 |
+| --- | --- |
+| `PORT` / `HOST` | 监听端口与地址，默认 3000 / 0.0.0.0 |
+| `DB_CLIENT` | `sqlite`（默认）或 `mysql` |
+| `SQLITE_FILE` | SQLite 数据库文件路径 |
+| `MYSQL_*` | MySQL 连接参数 |
+| `TOKEN_SECRET` | 管理端令牌签名密钥，生产必须改为随机串 |
+| `TOKEN_TTL_HOURS` | 令牌有效期，默认 72 小时 |
+| `SMTP_*` | 全局邮件配置，留空则验证码打印到控制台 |
+| `EPAY_*` | 易支付配置，`EPAY_ENABLE=false` 时使用模拟支付 |
 
 ---
 
-## 四、验收
+## 部署
+
+服务端部署到宝塔面板时：
+
+1. 首次部署导入 `schema.sql` 建表，之后只在版本升级时执行；
+2. 上传 `src/`、`web/dist/`、`package.json` 与 `.env`；
+3. 更新依赖后重启 Node 服务；
+4. Nginx 反向代理到 Node 端口，静态资源由服务直接托管。
+
+升级时覆盖 `src/` 和 `web/dist/` 并重启即可，新增列由 `ensureColumns()` 自动补齐。
+
+**上线前务必修改演示密码** `admin / admin123`，或更换数据库。
+
+---
+
+## 脚本与校验
 
 ```bash
-npm run test:api                        # 接口验收（24 项）
-node scripts/admin-mobile-smoke.mjs     # 站长移动端冒烟（55 项）
-node scripts/vue-check.mjs              # 移动端 .vue 逐个编译
+npm run test:api                        # 服务端接口验收
+node scripts/vue-check.mjs              # 移动端页面编译校验
+node scripts/admin-mobile-smoke.mjs     # 站长端冒烟测试
+node scripts/platform-test.mjs          # 平台端接口测试
+python scripts/pack.py                  # 打服务端包
+python scripts/pack-mobile.py           # 打移动端包
 ```
 
-覆盖 SPEC §9 的验收标准，23 项：
+`scripts/` 下的测试脚本会写入测试数据，请勿直接在生产库上执行。
 
-- 阶段 1：表单解析、干净路径、`code` 类型
-- 阶段 2：注册 → 登录 → 签到（金币增加）→ 卡密兑换 → 同一张卡重复使用被拒
-- 阶段 4：1 金币商品打 9 折仍收 1 金币、会员折扣 floor、库存 1 件并发只成功一人
-- 阶段 5：管理端令牌、用户列表、统计、批量生成卡密
-
-### 开场动画（终末地风格）
-
-Web 后台带一段《明日方舟：终末地》工业终端风格的开场动画（`web/src/components/Intro.vue`）：
-
-- **首次进入**：完整版 15 秒（网格 HUD → 校准环 → 标题揭幕 → 启动日志 → SYSTEM READY 印章 → 扫描线）
-- **之后每次进入**：精简版约 2.6 秒（只保留校准环 + 标题）
-- **均可跳过**：右下「跳过 SKIP」按钮，或 `Esc` / `空格`
-- 状态记录在 `localStorage['lyx.intro.seen.v1']`；「个人中心 → 开场动画 → 重看完整版」可随时重播
-- 结束时整屏向上硬切退场，遵循 `prefers-reduced-motion`
+管理后台带一段工业终端风格开场动画，状态记录在本地 `localStorage['lyx.intro.seen.v1']`，可在「个人中心 → 开场动画」重播。
 
 ---
 
-## 五、业务规则里最容易做错的地方
+## 文档
 
-1. **站长会员 ≠ 终端用户会员**。`api_apps.register_vip_only / app_vip_only` 判断的是站长；终端用户的会员由 VIP 商品或 VIP 卡密产生。
-2. **功能关闭返回 `'0'`**，不是 `'-1'`，文案取应用配置字段。
-3. **折扣后必须 floor**，有价商品最低 1 金币，否则 1 金币打 9 折变 0 元。
-4. **按天统计用本地时区** `YYYY-MM-DD`，不要 `toISOString()`（UTC+8 会整体偏一天）。
-5. **并发**：卡密、库存、支付回调、金币四处都用「条件更新 + 影响行数判断」，全项目没有「先 select 再 update」。
-6. **密码 bcrypt**，API 密钥 `randomBytes(24)`，卡密字符集去掉 `0O1IL`。
-
----
-
-## 六、还没配的两件事
-
-| 项 | 现状 | 怎么补 |
-| --- | --- | --- |
-| SMTP | 未配时进「开发模式」：验证码打印在服务端控制台，接口仍返回成功 | `.env` 填 `SMTP_*`，或在「我的应用 → 发信配置」填站长的邮箱 + 授权码（自动识别 qq/163/126 等） |
-| 易支付 | `EPAY_ENABLE=false` 时给模拟支付按钮，点一下直接结算到账 | `.env` 填 `EPAY_GATEWAY/PID/KEY/NOTIFY_URL`，回调 `/pay/notify_url` 已按易支付契约验签 |
-
----
-
-## 七、刻意不做
-
-三层租户 / 空间隔离、双币种、论坛聊天室私信、角色权限矩阵、动态建表（`{appid}user`）—— 原系统没有这些，统一表 + `app_id` 外键即可。
+- `SPEC.md`：接口逐条规格与业务规则
+- `PLAN.md`：阶段划分与验收标准
+- `schema.sql`：数据库结构与字段注释

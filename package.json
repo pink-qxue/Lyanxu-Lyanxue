@@ -3,7 +3,7 @@
   "version": "1.10.1",
   "private": true,
   "type": "module",
-  "description": "澜枢 · 涟雪云 Node 重写版：App 后端即服务（原 PHP + iApp 的 Node 实现）",
+  "description": "澜枢 · 涟雪云：面向移动应用开发者的 App 后端即服务平台",
   "engines": {
     "node": ">=20"
   },
