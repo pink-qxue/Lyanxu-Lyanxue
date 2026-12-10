@@ -39,10 +39,13 @@ export function route(app, path, handler, methods = ['GET', 'POST']) {
   app.route({ method: methods, url: path, handler: wrap(handler) })
 }
 
+/** 这些前缀下的未知路径返回 JSON，避免客户端拿到 HTML */
+export const REQUEST_PREFIX = ['/api', '/admin/api', '/platform/api']
+
 /** 404 兜底：未知接口也返回 code:'-1'，避免客户端收到 HTML */
 export function installNotFound(app) {
   app.setNotFoundHandler((request, reply) => {
-    if (request.url.startsWith('/api') || request.url.startsWith('/admin/api')) {
+    if (REQUEST_PREFIX.some((p) => request.url.startsWith(p))) {
       return reply.type('application/json; charset=utf-8').send(fail('接口不存在'))
     }
     return reply.code(404).type('text/plain; charset=utf-8').send('Not Found')

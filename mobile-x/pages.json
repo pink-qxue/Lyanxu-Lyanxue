@@ -1,0 +1,168 @@
+{
+  "easycom": {
+    "autoscan": true,
+    "custom": {
+      "^Intro$": "@/components/Intro.uvue",
+      "^NavRail$": "@/components/NavRail.uvue"
+    }
+  },
+  "pages": [
+    {
+      "path": "pages/launch/launch",
+      "style": {
+        "navigationBarTitleText": "澜枢 · 涟雪云",
+        "navigationStyle": "custom",
+        "backgroundColor": "#eceee9",
+        "disableScroll": true
+      }
+    },
+    {
+      "path": "pages/index/index",
+      "style": {
+        "navigationBarTitleText": "站长概览",
+        "enablePullDownRefresh": true
+      }
+    },
+    {
+      "path": "pages/users/list",
+      "style": {
+        "navigationBarTitleText": "用户管理",
+        "enablePullDownRefresh": true,
+        "onReachBottomDistance": 80
+      }
+    },
+    {
+      "path": "pages/redeem/list",
+      "style": {
+        "navigationBarTitleText": "卡密管理",
+        "enablePullDownRefresh": true,
+        "onReachBottomDistance": 80
+      }
+    },
+    {
+      "path": "pages/shop/list",
+      "style": {
+        "navigationBarTitleText": "商品管理",
+        "enablePullDownRefresh": true
+      }
+    },
+    {
+      "path": "pages/mine/mine",
+      "style": {
+        "navigationBarTitleText": "我的"
+      }
+    },
+    {
+      "path": "pages/login/login",
+      "style": {
+        "navigationBarTitleText": "站长登录"
+      }
+    },
+    {
+      "path": "pages/register/register",
+      "style": {
+        "navigationBarTitleText": "注册站长"
+      }
+    },
+    {
+      "path": "pages/users/detail",
+      "style": {
+        "navigationBarTitleText": "用户详情"
+      }
+    },
+    {
+      "path": "pages/shop/edit",
+      "style": {
+        "navigationBarTitleText": "商品编辑"
+      }
+    },
+    {
+      "path": "pages/feedback/list",
+      "style": {
+        "navigationBarTitleText": "意见反馈",
+        "enablePullDownRefresh": true
+      }
+    },
+    {
+      "path": "pages/community/square",
+      "style": {
+        "navigationBarTitleText": "站长社区",
+        "enablePullDownRefresh": true
+      }
+    },
+    {
+      "path": "pages/docs/api",
+      "style": {
+        "navigationBarTitleText": "接口文档"
+      }
+    },
+    {
+      "path": "pages/platform/login",
+      "style": {
+        "navigationBarTitleText": "平台后台登录",
+        "navigationStyle": "custom",
+        "backgroundColor": "#ecece7"
+      }
+    },
+    {
+      "path": "pages/platform/home",
+      "style": {
+        "navigationBarTitleText": "平台概览",
+        "enablePullDownRefresh": true
+      }
+    },
+    {
+      "path": "pages/platform/bosses",
+      "style": {
+        "navigationBarTitleText": "站长管理",
+        "enablePullDownRefresh": true
+      }
+    },
+    {
+      "path": "pages/platform/apps",
+      "style": {
+        "navigationBarTitleText": "全站应用",
+        "enablePullDownRefresh": true
+      }
+    },
+    {
+      "path": "pages/platform/square",
+      "style": {
+        "navigationBarTitleText": "社区管理",
+        "enablePullDownRefresh": true
+      }
+    },
+    {
+      "path": "pages/platform/me",
+      "style": {
+        "navigationBarTitleText": "平台账号"
+      }
+    },
+    {
+      "path": "pages/platform/users",
+      "style": {
+        "navigationBarTitleText": "终端用户"
+      }
+    },
+    {
+      "path": "pages/platform/logs",
+      "style": {
+        "navigationBarTitleText": "操作日志"
+      }
+    },
+    {
+      "path": "pages/platform/admins",
+      "style": {
+        "navigationBarTitleText": "平台账号管理"
+      }
+    }
+  ],
+  "globalStyle": {
+    "navigationBarTextStyle": "black",
+    "navigationBarTitleText": "澜枢 · 涟雪云",
+    "navigationBarBackgroundColor": "#f2f4fa",
+    "backgroundColor": "#f2f4fa",
+    "backgroundColorTop": "#f2f4fa",
+    "backgroundColorBottom": "#f2f4fa"
+  }
+}

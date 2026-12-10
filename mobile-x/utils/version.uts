@@ -1,0 +1,27 @@
+/**
+ * 版本信息
+ *
+ * uvue 里不读 manifest.json（uts 不支持 import json），
+ * 这里与 manifest.json 保持一致：versionName 1.6.1 ←→ versionCode 1006001
+ * pack-mobile.py 打包时会校验两边是否一致。
+ */
+export const APP_VERSION: string = '1.6.1'
+export const APP_VERSION_CODE: number = 1006001
+
+export function versionToCode(v: string): number {
+  const m = /(\d+)(?:\.(\d+))?(?:\.(\d+))?/.exec(v)
+  if (m == null) return 0
+  const a = parseInt(m[1])
+  const b = m[2] != null ? parseInt(m[2]) : 0
+  const c = m[3] != null ? parseInt(m[3]) : 0
+  return a * 1000000 + b * 1000 + c
+}
+
+export function codeToVersion(code: number): string {
+  const n = code
+  if (n < 1000) return '1.0.0'
+  const major = Math.floor(n / 1000000)
+  const minor = Math.floor((n % 1000000) / 1000)
+  const patch = n % 1000
+  return `${major}.${minor}.${patch}`
+}

@@ -1,0 +1,185 @@
+﻿import { request, ReqOpt } from '@/utils/request.uts'
+import { savePlatformAuth, patchPlatformAdmin } from '@/utils/pstore.uts'
+
+/**
+ * 平台后台接口（最终管理员）
+ *
+ * 与站长接口完全分离：
+ *   - 路径前缀 /platform/api/**
+ *   - 令牌 scope = 'platform'
+ *   - 跨应用，不附加 appid
+ *
+ * 权限两级：
+ *   owner   —— 超级管理员：删站长、删应用、迁移应用、管平台账号、清日志
+ *   support —— 运营：只能查看与日常改资料，不能动上面的高危动作
+ */
+
+/** 平台接口的统一选项（取代 js 版的对象展开） */
+function popt(silent: boolean = false, loading: boolean = false, loadingText: string = '', noRedirect: boolean = false): ReqOpt {
+  return {
+    scope: 'platform',
+    appid: false,
+    silent: silent,
+    loading: loading,
+    loadingText: loadingText,
+    noRedirect: noRedirect,
+  } as ReqOpt
+}
+
+/* ---------------- 身份 ---------------- */
+
+export async function platformLogin(username: string, password: string): Promise<UTSJSONObject> {
+  const r = await request(
+    '/platform/api/login',
+    { username: username, password: password },
+    { auth: false, appid: false, loading: true, loadingText: '登录中' } as ReqOpt,
+  )
+  savePlatformAuth((r['token'] ?? '') as string, r['admin'])
+  return r
+}
+
+export const platformMe = () => request('/platform/api/me', null, popt(true, false, '', true))
+
+export const platformLogout = () => request('/platform/api/logout', null, popt(true, false, '', true))
+
+export const platformPassword = (oldpass: string, newpass: string) =>
+  request('/platform/api/password', { oldpass: oldpass, newpass: newpass }, popt(false, true))
+
+/* ---------------- 概览 ---------------- */
+
+export const platformOverview = () => request('/platform/api/overview', null, popt(true))
+
+/* ---------------- 站长 ---------------- */
+
+export function bossList(params: any | null = null): Promise<UTSJSONObject> {
+  return request('/platform/api/boss_list', params, popt(true))
+}
+
+export const bossDetails = (id: string) => request('/platform/api/boss_details', { id: id }, popt(false, true, '读取中'))
+
+/** status: active / disabled；reason 会写进操作日志 */
+export const bossUpdate = (params: any) => request('/platform/api/boss_update', params, popt(false, true))
+
+export const bossPassword = (id: string, password: string) =>
+  request('/platform/api/boss_password', { id: id, password: password }, popt(false, true))
+
+/** days 可负（扣减） */
+export const bossVip = (id: string, days: number) =>
+  request('/platform/api/boss_vip', { id: id, days: days }, popt(false, true))
+
+export const bossCreate = (params: any) => request('/platform/api/boss_create', params, popt(false, true))
+
+export const bossDelete = (id: string) => request('/platform/api/boss_delete', { id: id }, popt(false, true))
+
+/* ---------------- 应用 ---------------- */
+
+export function platformAppList(params: any | null = null): Promise<UTSJSONObject> {
+  return request('/platform/api/app_list', params, popt(true))
+}
+
+/** status: frozen / normal；reason 冻结原因会回传给终端用户 */
+export const platformAppUpdate = (params: any) => request('/platform/api/app_update', params, popt(false, true))
+
+export const platformAppTransfer = (id: string, bossId: string) =>
+  request('/platform/api/app_transfer', { id: id, boss_id: bossId }, popt(false, true))
+
+export const platformAppDelete = (id: string) => request('/platform/api/app_delete', { id: id }, popt(false, true))
+
+/* ---------------- 终端用户 ---------------- */
+
+export function platformUserList(params: any | null = null): Promise<UTSJSONObject> {
+  return request('/platform/api/user_list', params, popt(true))
+}
+
+/** status: banned / active */
+export const platformUserUpdate = (params: any) => request('/platform/api/user_update', params, popt(false, true))
+
+/* ---------------- 平台账号 ---------------- */
+
+export const platformAdmins = () => request('/platform/api/admins_list', null, popt(true))
+
+export const platformAdminCreate = (params: any) => request('/platform/api/admin_create', params, popt(false, true))
+
+export const platformAdminUpdate = (params: any) => request('/platform/api/admin_update', params, popt(false, true))
+
+export const platformAdminDelete = (id: string) => request('/platform/api/admin_delete', { id: id }, popt(false, true))
+
+/** 我的账号改资料（support 也能改自己） */
+export async function platformPatchMe(params: any): Promise<UTSJSONObject> {
+  const r = await platformAdminUpdate(params)
+  const admin: any | null = r['admin']
+  if (admin != null) patchPlatformAdmin(admin)
+  return r
+}
+
+/* ---------------- 日志 ---------------- */
+
+export function platformLogs(params: any | null = null): Promise<UTSJSONObject> {
+  return request('/platform/api/log_list', params, popt(true))
+}
+
+export const platformLogClear = () => request('/platform/api/log_clear', null, popt(false, true))
+
+/* ==================================================================
+ * 站长社区（跨应用广场）
+ *
+ * 同一组接口挂两个前缀：
+ *   站长身份 → /admin/api/square_*   （scope: 'boss'）
+ *   平台身份 → /platform/api/square_*（scope: 'platform'）
+ * ================================================================== */
+
+function sq(as: string, name: string): string {
+  return (as == 'platform' ? '/platform/api' : '/admin/api') + '/square_' + name
+}
+
+function sqOpt(as: string, silent: boolean = false, loading: boolean = false, loadingText: string = ''): ReqOpt {
+  return {
+    scope: as == 'platform' ? 'platform' : 'boss',
+    // 社区是全网广场，不需要限定在某个应用里
+    appid: false,
+    silent: silent,
+    loading: loading,
+    loadingText: loadingText,
+  } as ReqOpt
+}
+
+export function squareBoards(as: string = 'boss'): Promise<UTSJSONObject> {
+  return request(sq(as, 'boards'), null, sqOpt(as, true))
+}
+
+/** sort: active 最新回复 / new 最新发布 / hot 最热 */
+export function squarePosts(as: string = 'boss', params: any | null = null): Promise<UTSJSONObject> {
+  return request(sq(as, 'posts'), params, sqOpt(as, true))
+}
+
+export const squarePost = (as: string, id: string) => request(sq(as, 'post'), { id: id }, sqOpt(as, true))
+
+export const squareCreate = (as: string, params: any) =>
+  request(sq(as, 'create'), params, sqOpt(as, false, true, '发布中'))
+
+/** parent_id 有值即二级回复 */
+export const squareReply = (as: string, params: any) =>
+  request(sq(as, 'reply'), params, sqOpt(as, false, true, '发送中'))
+
+/** type: post / reply */
+export function squareLike(as: string, id: string, type: string = 'post'): Promise<UTSJSONObject> {
+  return request(sq(as, 'like'), { id: id, type: type }, sqOpt(as))
+}
+
+export function squareMine(as: string = 'boss'): Promise<UTSJSONObject> {
+  return request(sq(as, 'mine'), null, sqOpt(as, true))
+}
+
+export const squareDelete = (as: string, id: string) =>
+  request(sq(as, 'delete'), { id: id }, sqOpt(as, false, true))
+
+/** 平台专属：置顶 / 精华 / 锁定 / 隐藏（pinned、spotlight、locked 传 1/0） */
+export const squareFlag = (id: string, params: any) =>
+  request(sq('platform', 'flag'), params, sqOpt('platform', false, true))
+
+/** 平台专属：板块新建/修改（带 id 为修改） */
+export const squareBoardSave = (params: any) =>
+  request(sq('platform', 'board_save'), params, sqOpt('platform', false, true))
+
+export const squareBoardDelete = (id: string) =>
+  request(sq('platform', 'board_delete'), { id: id }, sqOpt('platform', false, true))

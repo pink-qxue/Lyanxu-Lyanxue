@@ -1,14 +1,16 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { store, setApp, logout } from './store.js'
+import { store, setApp, logout, isPlatformAdmin } from './store.js'
 import { toasts } from './toast.js'
 import Intro from './components/Intro.vue'
 
 const route = useRoute()
 const router = useRouter()
 const isLogin = computed(() => route.path === '/login')
+const isPlatform = computed(() => String(route.path).startsWith('/platform'))
 const title = computed(() => route.meta.title || '')
+const canPlatform = computed(() => isPlatformAdmin())
 
 /* ---------------- 开场动画 ----------------
  * 首次进入：完整版 15s；之后每次进入：精简版 2.6s；两者都可跳过（按钮 / Esc / 空格）
@@ -65,6 +67,8 @@ const navs = [
     { to: '/content', icon: '▤', label: '公告 / 版本 / 文档' },
     { to: '/sources', icon: '⬒', label: '源码审核' },
     { to: '/feedback', icon: '✉', label: '用户反馈' },
+    { to: '/forum', icon: '❖', label: '社区管理' },
+    { to: '/community', icon: '✧', label: '站长社区' },
   ]},
   { group: '系统', items: [
     { to: '/apps', icon: '⌘', label: '我的应用' },
@@ -80,15 +84,21 @@ function onLogout() {
 </script>
 
 <template>
-  <teleport to="body">
-    <Intro v-if="showIntro" :total="introTotal" :short="introShort" @done="onIntroDone" />
-  </teleport>
-
-  <div v-if="isLogin">
+  <!-- 平台后台是另一套产品界面：只渲染 /platform 自己的外壳，不套站长侧栏、也不播站长开场动画 -->
+  <template v-if="isPlatform">
     <router-view />
-  </div>
+  </template>
 
-  <div v-else class="layout">
+  <template v-else>
+    <teleport to="body">
+      <Intro v-if="showIntro" :total="introTotal" :short="introShort" @done="onIntroDone" />
+    </teleport>
+
+    <div v-if="isLogin">
+      <router-view />
+    </div>
+
+    <div v-else class="layout">
     <aside class="sidebar">
       <div class="brand"><span class="dot"></span><span>澜枢 · 涟雪云</span></div>
       <nav class="nav">
@@ -99,7 +109,11 @@ function onLogout() {
           </router-link>
         </template>
       </nav>
-      <div class="sidebar-foot">Lyanxu Lyanxue · Node 版<br /><span style="font-size:11px">{{ store.admin?.username || '' }}</span></div>
+      <div class="sidebar-foot">
+        Lyanxu Lyanxue · Node 版<br />
+        <span style="font-size:11px">{{ store.admin?.username || '' }}</span>
+        <a v-if="canPlatform" class="plat-entry" href="#/platform">平台后台 →</a>
+      </div>
     </aside>
 
     <main class="main">
@@ -117,8 +131,11 @@ function onLogout() {
         <span v-else class="badge amber">还没有应用</span>
 
         <div class="spacer"></div>
-        <span class="small muted" v-if="store.admin">
+        <span class="small muted" v-if="store.admin" style="display:inline-flex;align-items:center;gap:8px">
+          <img v-if="store.admin.qq" class="top-avatar" :src="'https://q1.qlogo.cn/g?b=qq&nk=' + store.admin.qq + '&s=100'" alt="" />
+          <span v-else class="top-avatar top-avatar-txt">{{ (store.admin.username || '?').slice(0, 1).toUpperCase() }}</span>
           {{ store.admin.username }}
+          <span v-if="canPlatform" class="badge indigo" style="margin-left:6px">平台管理员</span>
           <span v-if="store.admin.vip" class="badge green" style="margin-left:6px">会员</span>
           <span v-else class="badge gray" style="margin-left:6px">普通</span>
         </span>
@@ -133,5 +150,6 @@ function onLogout() {
     <div class="toast-wrap">
       <div v-for="t in toasts" :key="t.id" class="toast" :class="t.type">{{ t.message }}</div>
     </div>
-  </div>
+    </div>
+  </template>
 </template>

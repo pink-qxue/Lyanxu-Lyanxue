@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { parse, compileScript, compileTemplate } from '@vue/compiler-sfc'
 
-const root = path.resolve('mobile')
+const root = path.resolve(process.argv[2] || 'mobile')
 const files = []
 function walk(dir) {
   for (const f of fs.readdirSync(dir)) {

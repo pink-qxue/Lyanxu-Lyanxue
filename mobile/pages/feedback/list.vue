@@ -1,33 +1,34 @@
 <template>
-  <view class="page">
-    <view class="seg">
-      <view v-for="t in tabs" :key="t.key" class="seg-item" :class="{ on: tab === t.key }" @click="tab = t.key">
-        {{ t.name }}<text v-if="t.key === 'pending' && pending" class="dot"> {{ pending }}</text>
+  <view class="page-wrap" :class="themeCls">
+    <scroll-view class="page-scroll" scroll-y :show-scrollbar="false">
+      <view class="page">    <view class="seg">
+      <view v-for="t in tabs" :key="t.key" class="seg-item" :class="{ on: tab === t.key }" @click="tab = t.key" hover-class="hov"><text>
+        {{ t.name }}</text><text v-if="t.key === 'pending' && pending > 0" class="dot"> {{ pending }}</text>
       </view>
     </view>
 
     <view class="card card-flat">
-      <view v-if="!shown.length" class="empty">{{ loading ? '加载中…' : '暂无反馈' }}</view>
+      <view v-if="!shown.length" class="empty"><text>{{ loading ? '加载中…' : '暂无反馈' }}</text></view>
 
       <view v-for="f in shown" :key="f.id" class="fb">
         <view class="row between">
-          <view class="row" style="gap: 10rpx">
-            <text class="small strong">{{ f.user || '匿名用户' }}</text>
-            <view class="badge" :class="f.status === 'pending' ? 'badge-warn' : 'badge-ok'">
+          <view class="row" >
+            <text class="small strong">{{ orText(f.user, '匿名用户') }}</text>
+            <view class="badge" :class="f.status === 'pending' ? 'badge-warn' : 'badge-ok'"><text>
               {{ f.status === 'pending' ? '待处理' : '已回复' }}
-            </view>
+            </text></view>
           </view>
           <text class="tiny faint mono">{{ datetime(f.time).slice(5, 16) }}</text>
         </view>
 
-        <view class="content">{{ f.content }}</view>
+        <view class="content"><text>{{ f.content }}</text></view>
 
         <view v-if="f.reply" class="reply">
           <text class="tiny faint">站长回复</text>
-          <view class="small" style="margin-top: 6rpx">{{ f.reply }}</view>
+          <view class="small" style="margin-top: 6rpx"><text>{{ f.reply }}</text></view>
         </view>
 
-        <view class="row" style="gap: 12rpx; margin-top: 16rpx">
+        <view class="row" style="margin-top: 16rpx">
           <button class="btn btn-sm grow" @click="toggleReply(f)">{{ openId === f.id ? '收起' : f.reply ? '重新回复' : '回复' }}</button>
           <button class="btn btn-sm btn-danger" style="width: 130rpx" @click="remove(f)">删除</button>
         </view>
@@ -46,16 +47,28 @@
       </view>
     </view>
 
-    <view class="footer">REPLIES SHOW UP IN THE APP</view>
+    <view class="footer"><text>REPLIES SHOW UP IN THE APP</text></view>
+      </view>
+    </scroll-view>
   </view>
 </template>
 
 <script setup>
 import { ref, computed, watch } from 'vue'
+import { themeCls, useNavTheme } from '@/utils/theme.js'
 import { onShow, onPullDownRefresh } from '@dcloudio/uni-app'
 import { store, isLogin } from '@/utils/store.js'
 import { feedbackList, feedbackReply, feedbackDelete } from '@/utils/api.js'
-import { toast, toastOk, confirm, datetime } from '@/utils/format.js'
+import { toast, toastOk, confirm, datetime as _datetime, toNum, toArr, toStr, orText as _orText } from '@/utils/format.js'
+
+/* R14：模板不能直接调用跨模块导入函数，本地薄包装 */
+function orText(v, def) {
+  return _orText(v, def)
+}
+
+function datetime(v) {
+  return _datetime(v)
+}
 
 const list = ref([])
 const pending = ref(0)
@@ -72,7 +85,9 @@ const tabs = [
 
 const shown = computed(() => {
   if (tab.value === 'all') return list.value
-  return list.value.filter((f) => (tab.value === 'pending' ? f.status === 'pending' : f.status !== 'pending'))
+  return list.value.filter((f) =>
+    tab.value === 'pending' ? toStr(f['status']) === 'pending' : toStr(f['status']) !== 'pending'
+  )
 })
 
 watch(tab, () => {
@@ -84,20 +99,25 @@ function guard() {
     uni.reLaunch({ url: '/pages/login/login' })
     return false
   }
-  if (!store.appid) {
+  if (store.appid == '') {
     uni.showModal({ title: '还没有应用', content: '请先在「我的」里创建应用', showCancel: false })
     return false
   }
   return true
 }
 
-async function load() {
+/* R15：模板事件处理器与生命周期回调体必须 void */
+function load() {
+  loadAsync()
+}
+
+async function loadAsync() {
   if (!guard()) return
   loading.value = true
   try {
     const r = await feedbackList()
-    list.value = r.list || []
-    pending.value = Number(r.pending) || 0
+    list.value = toArr(r['list'])
+    pending.value = toNum(r['pending'])
   } catch (e) {
   } finally {
     loading.value = false
@@ -106,19 +126,24 @@ async function load() {
 }
 
 function toggleReply(f) {
-  if (openId.value === f.id) {
+  const fid = toStr(f['id'])
+  if (openId.value === fid) {
     openId.value = ''
     return
   }
-  openId.value = f.id
-  draft.value = f.reply || ''
+  openId.value = fid
+  draft.value = toStr(f['reply'])
 }
 
-async function send(f) {
+function send(f) {
+  sendAsync(f)
+}
+
+async function sendAsync(f) {
   const text = draft.value.trim()
-  if (!text) return toast('请输入回复内容')
+  if (text == '') return toast('请输入回复内容')
   try {
-    await feedbackReply(f.id, text)
+    await feedbackReply(toStr(f['id']), text)
     toastOk('已回复')
     openId.value = ''
     draft.value = ''
@@ -126,48 +151,55 @@ async function send(f) {
   } catch (e) {}
 }
 
-async function remove(f) {
+function remove(f) {
+  removeAsync(f)
+}
+
+async function removeAsync(f) {
   if (!(await confirm('删除这条反馈？删除后不可恢复。'))) return
   try {
-    await feedbackDelete(f.id)
+    await feedbackDelete(toStr(f['id']))
     toastOk('已删除')
     load()
   } catch (e) {}
 }
 
-onShow(load)
-onPullDownRefresh(load)
+onShow(() => {
+  load()
+})
+onPullDownRefresh(() => {
+  load()
+})
+
+/* 进入页面同步原生导航栏配色（暗色下切页不会弹回浅色） */
+useNavTheme()
 </script>
 
-<style scoped>
+<style>
 .dot {
   font-size: 20rpx;
-  color: #d0450f;
+  color: #0eb58a;
 }
 
 .fb {
   padding: 24rpx 26rpx;
-  border-bottom: 1rpx solid #f1eee6;
-}
-
-.fb:last-child {
-  border-bottom: none;
+  border-bottom: 1rpx solid rgba(20, 22, 15, 0.06);
 }
 
 .content {
   font-size: 27rpx;
   line-height: 1.7;
   margin-top: 12rpx;
-  color: #2b2d30;
+  color: #131a30;
   white-space: pre-wrap;
 }
 
 .reply {
   margin-top: 14rpx;
   padding: 16rpx 18rpx;
-  background: #fff9f6;
-  border: 1rpx solid #ffd8c7;
-  border-radius: 8rpx;
+  background-color: #eaeef7;
+  border: 1rpx solid rgba(14, 181, 138, 0.4);
+  border-radius: 0;
 }
 
 .reply-box {

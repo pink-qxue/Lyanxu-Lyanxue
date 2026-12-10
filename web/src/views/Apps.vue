@@ -134,8 +134,8 @@ onMounted(load)
         v-for="a in list"
         :key="a.appid"
         @click="selected = a.appid"
-        style="padding:10px 12px;border-radius:8px;cursor:pointer;margin-bottom:4px"
-        :style="{ background: selected === a.appid ? 'var(--accent-soft)' : 'transparent' }"
+        style="padding:10px 12px;border-radius:0;border-left:2px solid transparent;cursor:pointer;margin-bottom:4px"
+        :style="{ background: selected === a.appid ? 'var(--sig-soft)' : 'transparent', borderLeftColor: selected === a.appid ? 'var(--sig)' : 'transparent' }"
       >
         <div style="font-weight:600;font-size:13.5px">{{ a.name }}</div>
         <div class="mono muted" style="font-size:11.5px">{{ a.appid }}</div>

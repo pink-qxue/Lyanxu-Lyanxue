@@ -100,7 +100,7 @@ onMounted(load)
           <button class="btn ghost sm" @click="replying = null">✕</button>
         </div>
         <div class="modal-body">
-          <div class="code-block" style="background:#f8fafc;color:#334155;margin-bottom:12px">{{ replying.content }}</div>
+          <div class="code-block" style="background:var(--paper-3);color:var(--ink-2);margin-bottom:12px">{{ replying.content }}</div>
           <div class="field"><label>回复内容</label><textarea v-model="replyText" style="min-height:120px"></textarea></div>
         </div>
         <div class="modal-foot">

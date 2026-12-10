@@ -1,14 +1,60 @@
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { post, call, fmtTime } from '../api.js'
 import { store, loadMe } from '../store.js'
 import { toast } from '../toast.js'
 
 const pwd = ref({ oldpass: '', newpass: '' })
 const email = ref('')
+const qq = ref('')
+
+/* QQ 头像：腾讯官方 qlogo 接口，按 QQ 号取 640 高清图 */
+const qqAvatar = computed(() => `https://q1.qlogo.cn/g?b=qq&nk=${store.admin?.qq || ''}&s=640`)
 const days = ref(30)
 const orders = ref([])
 const payResult = ref(null)
+/* 澜枢通行证绑定：密码只在本次提交里用一次，不缓存 */
+const pp = ref({ enabled: false, bound: false, base: '', username: '', password: '', localPass: '', busy: false })
+
+async function loadPassport() {
+  const r = await post('/admin/api/passport_status', {})
+  if (r.code === '1') {
+    pp.value.enabled = r.enabled === 'true'
+    pp.value.bound = r.bound === 'true'
+    pp.value.base = r.base || ''
+  }
+}
+
+async function bindPassport() {
+  if (!pp.value.username || !pp.value.password) return toast.error('通行证账号和密码都要填')
+  pp.value.busy = true
+  try {
+    const r = await call('/admin/api/passport_bind', { username: pp.value.username, password: pp.value.password })
+    if (r.code === '1') {
+      pp.value.username = ''
+      pp.value.password = ''
+      await loadMe()
+      await loadPassport()
+    }
+  } finally {
+    pp.value.busy = false
+  }
+}
+
+async function unbindPassport() {
+  if (!pp.value.localPass) return toast.error('请输入本站账号密码，确认之后还能用密码登录')
+  pp.value.busy = true
+  try {
+    const r = await call('/admin/api/passport_unbind', { password: pp.value.localPass })
+    if (r.code === '1') {
+      pp.value.localPass = ''
+      await loadMe()
+      await loadPassport()
+    }
+  } finally {
+    pp.value.busy = false
+  }
+}
 
 async function loadOrders() {
   const r = await post('/admin/api/pay_orders', {})
@@ -24,6 +70,14 @@ async function changePass() {
 async function changeEmail() {
   if (!email.value.trim()) return toast.error('邮箱不能为空')
   const r = await call('/admin/api/email', { email: email.value })
+  if (r.code === '1') await loadMe()
+}
+
+/* 绑定 / 修改 QQ：清空保存即解绑；绑好后头像位显示 QQ 头像（qlogo 官方接口） */
+async function changeQq() {
+  const v = qq.value.trim()
+  if (v && !/^\d{5,15}$/.test(v)) return toast.error('QQ号只能是 5~15 位数字')
+  const r = await call('/admin/api/qq', { qq: v })
   if (r.code === '1') await loadMe()
 }
 
@@ -50,7 +104,9 @@ function replayIntro() {
 
 onMounted(() => {
   email.value = store.admin?.email || ''
+  qq.value = store.admin?.qq || ''
   loadOrders()
+  loadPassport()
 })
 </script>
 
@@ -63,8 +119,19 @@ onMounted(() => {
             {{ store.admin?.vip ? '会员至 ' + fmtTime(store.admin.viptime).slice(0, 10) : '未开通会员' }}
           </span>
         </div>
+
+        <div class="me-head">
+          <img v-if="store.admin?.qq" class="me-avatar" :src="qqAvatar" alt="QQ头像" />
+          <span v-else class="me-avatar me-avatar-txt">{{ (store.admin?.username || '?').slice(0, 1).toUpperCase() }}</span>
+          <div>
+            <div style="font-weight:700">{{ store.admin?.username }}</div>
+            <div class="small muted">{{ store.admin?.email || '未设置邮箱' }}<span v-if="store.admin?.qq"> · QQ {{ store.admin.qq }}</span></div>
+          </div>
+        </div>
+
         <dl class="kv">
           <dt>账号</dt><dd class="mono">{{ store.admin?.username }}</dd>
+          <dt>QQ</dt><dd>{{ store.admin?.qq || '未绑定' }}</dd>
           <dt>邮箱</dt><dd>{{ store.admin?.email || '未设置' }}</dd>
           <dt>注册时间</dt><dd>{{ fmtTime(store.admin?.created) }}</dd>
           <dt>应用数量</dt><dd>{{ store.apps.length }}</dd>
@@ -83,6 +150,45 @@ onMounted(() => {
         <div class="field"><label>新邮箱</label><input v-model.trim="email" /></div>
         <button class="btn" @click="changeEmail">保存邮箱</button>
       </div>
+
+      <div class="card">
+        <div class="card-head"><h2>绑定QQ</h2><div class="spacer"></div>
+          <span class="badge" :class="store.admin?.qq ? 'green' : 'gray'">{{ store.admin?.qq ? '已绑定' : '未绑定' }}</span>
+        </div>
+        <p class="small muted" style="margin:0 0 10px">
+          绑定后网页端与移动端的头像位置会显示你的 QQ 头像。清空后保存即解绑。
+        </p>
+        <div class="field"><label>QQ 号</label><input v-model.trim="qq" placeholder="5~15 位数字，清空保存即解绑" /></div>
+        <button class="btn" @click="changeQq">{{ store.admin?.qq ? '更新QQ' : '绑定QQ' }}</button>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>澜枢通行证</h2><div class="spacer"></div>
+          <span class="badge" :class="pp.bound ? 'green' : 'gray'">{{ pp.bound ? '已绑定' : '未绑定' }}</span>
+        </div>
+
+        <p class="small muted" style="margin:0 0 10px">
+          绑定后用澜枢统一账号也能登录本站（涟雪云 / 传枢阁同一套账号）。本站仍然保留账号密码登录，两条路都能走。
+        </p>
+
+        <template v-if="pp.bound">
+          <p class="small muted" style="margin:0 0 10px">
+            解绑前请输入本站账号密码——确认你之后还能用密码进来，避免把自己锁在门外。
+          </p>
+          <div class="field"><label>本站账号密码</label><input v-model="pp.localPass" type="password" placeholder="当前站长的登录密码" /></div>
+          <button class="btn" :disabled="pp.busy" @click="unbindPassport">解绑通行证</button>
+        </template>
+
+        <template v-else-if="pp.enabled">
+          <div class="field"><label>通行证账号</label><input v-model.trim="pp.username" placeholder="在澜枢注册的用户名" /></div>
+          <div class="field"><label>通行证密码</label><input v-model="pp.password" type="password" placeholder="只用于本次绑定，不保存" /></div>
+          <button class="btn primary" :disabled="pp.busy" @click="bindPassport">{{ pp.busy ? '绑定中…' : '绑定通行证' }}</button>
+        </template>
+
+        <p v-else class="small muted" style="margin:0">
+          本站未开启通行证登录（<span class="mono">PASSPORT_BASE</span> 为空）。
+        </p>
+      </div>
     </div>
 
     <div>
@@ -95,7 +201,7 @@ onMounted(() => {
           <div class="field"><button class="btn primary" @click="recharge">创建订单</button></div>
         </div>
 
-        <div v-if="payResult" class="card" style="margin-top:12px;background:#fafbff">
+        <div v-if="payResult" class="card" style="margin-top:12px;background:var(--paper-2)">
           <dl class="kv">
             <dt>订单号</dt><dd class="mono">{{ payResult.trade_no }}</dd>
             <dt>金额</dt><dd>¥{{ payResult.money }}</dd>
@@ -142,3 +248,31 @@ onMounted(() => {
     </div>
   </div>
 </template>
+
+<style scoped>
+/* 站长信息卡头部：头像 + 用户名 */
+.me-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 12px;
+}
+
+.me-avatar {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.me-avatar-txt {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #182042;
+  color: #2bd9a6;
+  font-weight: 700;
+  font-size: 22px;
+}
+</style>

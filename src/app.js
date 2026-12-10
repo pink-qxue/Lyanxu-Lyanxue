@@ -5,9 +5,10 @@ import cors from '@fastify/cors'
 import multipart from '@fastify/multipart'
 import fastifyStatic from '@fastify/static'
 import config, { ROOT } from './config.js'
-import { installNotFound } from './core/route.js'
+import { installNotFound, REQUEST_PREFIX } from './core/route.js'
 import registerApiRoutes from './routes/api/index.js'
 import registerAdminRoutes from './routes/admin/index.js'
+import registerPlatformRoutes from './routes/platform/index.js'
 
 export async function buildApp() {
   const app = Fastify({
@@ -61,6 +62,7 @@ export async function buildApp() {
 
   await registerApiRoutes(app)
   await registerAdminRoutes(app)
+  await registerPlatformRoutes(app)
 
   /* ---------------------------------------------------------------- *
    * 上传目录（源码包等）
@@ -76,7 +78,7 @@ export async function buildApp() {
   if (fs.existsSync(webDist)) {
     await app.register(fastifyStatic, { root: webDist, prefix: '/' })
     app.setNotFoundHandler((request, reply) => {
-      if (request.url.startsWith('/api') || request.url.startsWith('/admin/api')) {
+      if (REQUEST_PREFIX.some((p) => request.url.startsWith(p))) {
         return reply.type('application/json; charset=utf-8').send({ code: '-1', msg: '接口不存在' })
       }
       if (request.method === 'GET' && !path.extname(request.url)) {

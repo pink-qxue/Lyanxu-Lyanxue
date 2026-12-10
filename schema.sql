@@ -38,15 +38,20 @@ CREATE TABLE IF NOT EXISTS `admin` (
   `id`            CHAR(36)      NOT NULL,
   `username`      VARCHAR(64)   NOT NULL COMMENT '登录账号',
   `password_hash` VARCHAR(120)  NOT NULL,
+  -- 澜枢通行证 UID（U+8位）。为空代表还没绑定通行证，仍用本地账号密码登录
+  `passport_uid`  VARCHAR(16)   NULL COMMENT '澜枢通行证 UID',
   `email`         VARCHAR(160)  NOT NULL DEFAULT '',
   `qq`            VARCHAR(32)   NOT NULL DEFAULT '',
   -- 原版 viptime：会员到期时间戳。站长需会员才能用商城等高级功能
   `vip_expires_at` DATETIME     NULL,
   `status`        VARCHAR(16)   NOT NULL DEFAULT 'active' COMMENT 'active/disabled',
+  -- 1 = 该站长账号同时是本平台管理员：可进平台后台、管理站长社区
+  `is_platform`   TINYINT(1)    NOT NULL DEFAULT 0 COMMENT '是否平台管理员',
   `created_at`    DATETIME      NOT NULL,
   `updated_at`    DATETIME      NOT NULL,
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uq_admin_username` (`username`)
+  UNIQUE KEY `uq_admin_username` (`username`),
+  UNIQUE KEY `uq_admin_passport_uid` (`passport_uid`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='站长账号';
 
 -- -------------------------------------------------------------------
@@ -90,6 +95,10 @@ CREATE TABLE IF NOT EXISTS `api_apps` (
   /* ---- 邮件：站长自己的发信配置 ---- */
   `mail_from`     VARCHAR(160) NOT NULL DEFAULT '',
   `mail_secret`   VARCHAR(255) NOT NULL DEFAULT '',
+
+  /* ---- 平台侧管控（最终管理员可改，站长不可见内部字段） ---- */
+  `platform_status` VARCHAR(16) NOT NULL DEFAULT 'normal' COMMENT 'normal/frozen',
+  `freeze_reason`   VARCHAR(255) NOT NULL DEFAULT '',
 
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_apps_appid` (`appid`),
@@ -191,6 +200,7 @@ CREATE TABLE IF NOT EXISTS `redeem_codes` (
   `batch_no`   VARCHAR(32)  NOT NULL DEFAULT '',
   `kind`       VARCHAR(16)  NOT NULL DEFAULT 'coin' COMMENT 'coin=金币 / vip=会员天数',
   `amount`     INT          NOT NULL DEFAULT 0,
+  `scope`      VARCHAR(16)  NOT NULL DEFAULT 'app' COMMENT 'app=应用卡密（给终端用户）/ platform=平台卡密（给站长兑换会员）',
   `status`     VARCHAR(16)  NOT NULL DEFAULT 'unused' COMMENT 'unused/used/revoked',
   `used_by`    CHAR(36)     NULL,
   `used_at`    DATETIME     NULL,
@@ -280,6 +290,7 @@ CREATE TABLE IF NOT EXISTS `releases` (
   `link`       VARCHAR(512) NOT NULL COMMENT '下载链接',
   `content`    TEXT         NULL COMMENT '更新说明',
   `is_latest`  TINYINT(1)   NOT NULL DEFAULT 1,
+  `force`      TINYINT(1)   NOT NULL DEFAULT 0 COMMENT '1 = 强制更新',
   `created_at` DATETIME     NOT NULL,
   PRIMARY KEY (`id`),
   KEY `idx_rel_app` (`app_id`, `is_latest`)
@@ -326,3 +337,190 @@ CREATE TABLE IF NOT EXISTS `verify_codes` (
   PRIMARY KEY (`id`),
   KEY `idx_code_lookup` (`app_id`, `email`, `purpose`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='邮箱验证码';
+
+-- -------------------------------------------------------------------
+-- 16. 社区板块（站长建版，如「综合讨论」「公告区」）
+-- -------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `forum_boards` (
+  `id`          CHAR(36)     NOT NULL,
+  `app_id`      CHAR(36)     NOT NULL,
+  `name`        VARCHAR(64)  NOT NULL,
+  `intro`       VARCHAR(255) NOT NULL DEFAULT '',
+  `icon`        VARCHAR(16)  NOT NULL DEFAULT '' COMMENT 'emoji 或短字符',
+  `sort`        INT          NOT NULL DEFAULT 100 COMMENT '越小越靠前',
+  `post_min_role` VARCHAR(16) NOT NULL DEFAULT 'all' COMMENT 'all/vip/admin：发帖最低身份',
+  `status`      VARCHAR(16)  NOT NULL DEFAULT 'open' COMMENT 'open/locked',
+  `created_at`  DATETIME     NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_board_app` (`app_id`, `sort`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='社区板块';
+
+-- -------------------------------------------------------------------
+-- 17. 社区帖子
+-- -------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `forum_posts` (
+  `id`          CHAR(36)     NOT NULL,
+  `app_id`      CHAR(36)     NOT NULL,
+  `board_id`    CHAR(36)     NOT NULL,
+  `user_id`     CHAR(36)     NULL COMMENT '终端用户；站长发帖为空',
+  `author_name` VARCHAR(64)  NOT NULL DEFAULT '',
+  `author_role` VARCHAR(16)  NOT NULL DEFAULT 'user' COMMENT 'user/admin',
+  `title`       VARCHAR(160) NOT NULL,
+  `content`     TEXT         NOT NULL,
+  `pinned`      TINYINT(1)   NOT NULL DEFAULT 0,
+  `locked`      TINYINT(1)   NOT NULL DEFAULT 0,
+  `status`      VARCHAR(16)  NOT NULL DEFAULT 'normal' COMMENT 'normal/hidden/deleted',
+  `views`       INT          NOT NULL DEFAULT 0,
+  `likes`       INT          NOT NULL DEFAULT 0,
+  `replies`     INT          NOT NULL DEFAULT 0,
+  `last_reply_at` DATETIME   NULL,
+  `created_at`  DATETIME     NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_post_board` (`app_id`, `board_id`, `status`, `created_at`),
+  KEY `idx_post_user` (`app_id`, `user_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='社区帖子';
+
+-- -------------------------------------------------------------------
+-- 18. 社区回复（支持二级：parent_id 指向被回复的那条）
+-- -------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `forum_replies` (
+  `id`          CHAR(36)     NOT NULL,
+  `app_id`      CHAR(36)     NOT NULL,
+  `post_id`     CHAR(36)     NOT NULL,
+  `parent_id`   CHAR(36)     NULL COMMENT '二级回复指向父回复',
+  `user_id`     CHAR(36)     NULL,
+  `author_name` VARCHAR(64)  NOT NULL DEFAULT '',
+  `author_role` VARCHAR(16)  NOT NULL DEFAULT 'user',
+  `content`     TEXT         NOT NULL,
+  `status`      VARCHAR(16)  NOT NULL DEFAULT 'normal' COMMENT 'normal/hidden/deleted',
+  `created_at`  DATETIME     NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_reply_post` (`post_id`, `status`, `created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='社区回复';
+
+-- -------------------------------------------------------------------
+-- 19. 社区点赞（同一人对同一目标的去重）
+-- -------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `forum_likes` (
+  `id`          CHAR(36)     NOT NULL,
+  `app_id`      CHAR(36)     NOT NULL,
+  `target_type` VARCHAR(16)  NOT NULL COMMENT 'post/reply',
+  `target_id`   CHAR(36)     NOT NULL,
+  `user_key`    VARCHAR(80)  NOT NULL COMMENT '终端用户ID或站长:xxx',
+  `created_at`  DATETIME     NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_like` (`target_type`, `target_id`, `user_key`),
+  KEY `idx_like_app` (`app_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='社区点赞';
+
+-- ===================================================================
+-- 平台级（最终管理员）—— 与站长层完全分离
+--
+-- 站长（admin）只看到自己的应用；
+-- 平台管理员（platform_admin）看到所有站长、所有应用、所有终端用户。
+-- ===================================================================
+
+-- -------------------------------------------------------------------
+-- 20. 平台管理员（最终管理员）
+--
+-- 与 admin 表分开存：站长无法通过任何站长接口读到这一层，
+-- 令牌里带 scope='platform'，站长令牌 scope='boss'，互不通用。
+-- -------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `platform_admins` (
+  `id`            CHAR(36)      NOT NULL,
+  `username`      VARCHAR(64)   NOT NULL COMMENT '登录账号',
+  `password_hash` VARCHAR(120)  NOT NULL,
+  `nickname`      VARCHAR(64)   NOT NULL DEFAULT '',
+  `email`         VARCHAR(160)  NOT NULL DEFAULT '',
+  `role`          VARCHAR(16)   NOT NULL DEFAULT 'owner' COMMENT 'owner/support',
+  `status`        VARCHAR(16)   NOT NULL DEFAULT 'active' COMMENT 'active/disabled',
+  `last_login_at` DATETIME      NULL,
+  `last_login_ip` VARCHAR(64)   NOT NULL DEFAULT '',
+  `created_at`    DATETIME      NOT NULL,
+  `updated_at`    DATETIME      NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_platform_username` (`username`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='平台管理员';
+
+-- -------------------------------------------------------------------
+-- 21. 平台动态日志（最终管理员的操作留痕）
+-- -------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `platform_logs` (
+  `id`          CHAR(36)      NOT NULL,
+  `actor_id`    CHAR(36)      NOT NULL DEFAULT '',
+  `actor_name`  VARCHAR(64)   NOT NULL DEFAULT '',
+  `action`      VARCHAR(64)   NOT NULL COMMENT '如 boss.freeze / app.delete / platform.login',
+  `target_type` VARCHAR(32)   NOT NULL DEFAULT '',
+  `target_id`   VARCHAR(64)   NOT NULL DEFAULT '',
+  `target_name` VARCHAR(160)  NOT NULL DEFAULT '',
+  `detail`      VARCHAR(500)  NOT NULL DEFAULT '',
+  `ip`          VARCHAR(64)   NOT NULL DEFAULT '',
+  `created_at`  DATETIME      NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_plog_time` (`created_at`),
+  KEY `idx_plog_actor` (`actor_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='平台操作日志';
+
+-- -------------------------------------------------------------------
+-- 22-25. 站长社区（跨应用、只有站长能进）
+--
+-- 与 forum_* 的区别：没有 app_id。所有站长共用同一片广场，
+-- 方便「同行之间交流」；平台管理员可以以「平台」身份发言。
+-- -------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `boss_boards` (
+  `id`         CHAR(36)     NOT NULL,
+  `name`       VARCHAR(64)  NOT NULL,
+  `intro`      VARCHAR(255) NOT NULL DEFAULT '',
+  `icon`       VARCHAR(16)  NOT NULL DEFAULT '',
+  `sort`       INT          NOT NULL DEFAULT 100,
+  `status`     VARCHAR(16)  NOT NULL DEFAULT 'open' COMMENT 'open/locked',
+  `created_at` DATETIME     NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_bboard_sort` (`sort`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='站长社区板块';
+
+CREATE TABLE IF NOT EXISTS `boss_posts` (
+  `id`          CHAR(36)     NOT NULL,
+  `board_id`    CHAR(36)     NOT NULL,
+  `author_id`   CHAR(36)     NOT NULL DEFAULT '',
+  `author_name` VARCHAR(64)  NOT NULL DEFAULT '',
+  `author_role` VARCHAR(16)  NOT NULL DEFAULT 'boss' COMMENT 'boss/platform',
+  `title`       VARCHAR(160) NOT NULL,
+  `content`     TEXT         NOT NULL,
+  `pinned`      TINYINT(1)   NOT NULL DEFAULT 0,
+  `spotlight`   TINYINT(1)   NOT NULL DEFAULT 0 COMMENT '平台推荐/精华',
+  `locked`      TINYINT(1)   NOT NULL DEFAULT 0,
+  `status`      VARCHAR(16)  NOT NULL DEFAULT 'normal' COMMENT 'normal/hidden/deleted',
+  `views`       INT          NOT NULL DEFAULT 0,
+  `likes`       INT          NOT NULL DEFAULT 0,
+  `replies`     INT          NOT NULL DEFAULT 0,
+  `last_reply_at` DATETIME   NULL,
+  `created_at`  DATETIME     NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_bpost_board` (`board_id`, `status`, `created_at`),
+  KEY `idx_bpost_author` (`author_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='站长社区帖子';
+
+CREATE TABLE IF NOT EXISTS `boss_replies` (
+  `id`          CHAR(36)     NOT NULL,
+  `post_id`     CHAR(36)     NOT NULL,
+  `parent_id`   CHAR(36)     NULL,
+  `author_id`   CHAR(36)     NOT NULL DEFAULT '',
+  `author_name` VARCHAR(64)  NOT NULL DEFAULT '',
+  `author_role` VARCHAR(16)  NOT NULL DEFAULT 'boss' COMMENT 'boss/platform',
+  `content`     TEXT         NOT NULL,
+  `status`      VARCHAR(16)  NOT NULL DEFAULT 'normal',
+  `created_at`  DATETIME     NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_breply_post` (`post_id`, `status`, `created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='站长社区回复';
+
+CREATE TABLE IF NOT EXISTS `boss_likes` (
+  `id`          CHAR(36)     NOT NULL,
+  `target_type` VARCHAR(16)  NOT NULL COMMENT 'post/reply',
+  `target_id`   CHAR(36)     NOT NULL,
+  `user_key`    VARCHAR(80)  NOT NULL,
+  `created_at`  DATETIME     NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_blike` (`target_type`, `target_id`, `user_key`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='站长社区点赞';

@@ -12,6 +12,12 @@ const userGroups = [
     items: [
       ['notice_obtain', 'user, appid', 'content', '取最新公告'],
       ['update_obtain', 'user, appid', 'edition, link, content', '取 is_latest 版本'],
+      [
+        'app_check_update',
+        'user, appid, version, version_code, platform',
+        'has_update, latest, latest_code, current, current_code, force, min_code, link, content, published',
+        '检测更新：比 version_code；说明里写 [min:1.1.0] 即强制更新，[platform:android] 限定平台',
+      ],
       ['statistics_obtain', 'user, appid', 'user, up, monthstart, daystart, monthlyregistration, dayregister, sign', '统计概览'],
       ['statistics_add', 'user, appid', '-', '上报一次启动'],
       ['statistics_details', 'user, appid, type', 'list[{time,data}]', 'type: monthstart/daystart/monthlyregistration/dayregister/sign'],
@@ -233,9 +239,13 @@ const curl = computed(
   display: inline-block;
   margin: 0 6px 4px 0;
   padding: 1px 6px;
-  border-radius: 4px;
-  background: var(--accent-soft);
-  color: var(--accent);
+  border-radius: 0;
+  border: 1px solid var(--sig-line);
+  background: var(--sig-soft);
+  color: var(--sig);
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.04em;
   white-space: nowrap;
 }
 </style>

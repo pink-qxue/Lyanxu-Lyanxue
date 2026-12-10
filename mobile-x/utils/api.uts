@@ -1,0 +1,166 @@
+﻿import { request, ReqOpt } from '@/utils/request.uts'
+import { store, saveAuth } from '@/utils/store.uts'
+
+/**
+ * 站长管理接口封装
+ *
+ * 路径全部以 /admin/api/ 开头，与电脑端后台是同一套接口。
+ */
+
+/* ---------------- 站长身份 ---------------- */
+
+export async function adminLogin(username: string, password: string): Promise<UTSJSONObject> {
+  const r = await request(
+    '/admin/api/login',
+    { username: username, password: password },
+    { auth: false, appid: false, loading: true, loadingText: '登录中' } as ReqOpt,
+  )
+  saveAuth((r['token'] ?? '') as string, r['admin'], r['apps'] as Array<any>)
+  return r
+}
+
+/* ---------------- 澜枢通行证（只用于站长登录） ---------------- */
+
+/** 登录页用它决定要不要显示通行证入口（公开接口） */
+export const passportConfig = () =>
+  request('/admin/api/passport_config', null, { auth: false, appid: false, silent: true, noRedirect: true } as ReqOpt)
+
+/** 通行证账号密码登录：由本站后端代转，移动端不直接连通行证服务 */
+export async function passportLogin(username: string, password: string): Promise<UTSJSONObject> {
+  const r = await request(
+    '/admin/api/passport_login',
+    { username: username, password: password },
+    { auth: false, appid: false, loading: true, loadingText: '通行证登录中' } as ReqOpt,
+  )
+  saveAuth((r['token'] ?? '') as string, r['admin'], r['apps'] as Array<any>)
+  return r
+}
+
+export async function adminRegister(username: string, password: string, email: string = '', qq: string = ''): Promise<UTSJSONObject> {
+  const r = await request(
+    '/admin/api/register',
+    { username: username, password: password, email: email, qq: qq },
+    { auth: false, appid: false, loading: true, loadingText: '注册中' } as ReqOpt,
+  )
+  saveAuth((r['token'] ?? '') as string, r['admin'], r['apps'] as Array<any>)
+  return r
+}
+
+/** 拉当前站长资料 + 应用列表（用于启动时校验令牌是否还有效） */
+export const adminMe = () => request('/admin/api/me', null, { silent: true, appid: false, noRedirect: true } as ReqOpt)
+
+export const adminLogout = () => request('/admin/api/logout', null, { silent: true, appid: false, noRedirect: true } as ReqOpt)
+
+export const changePassword = (oldpass: string, newpass: string) =>
+  request('/admin/api/password', { oldpass: oldpass, newpass: newpass }, { loading: true, appid: false } as ReqOpt)
+
+export const changeEmail = (email: string) => request('/admin/api/email', { email: email }, { loading: true, appid: false } as ReqOpt)
+
+/* ---------------- 应用 ---------------- */
+
+export const appsList = () => request('/admin/api/apps_list', null, { silent: true, appid: false } as ReqOpt)
+
+export const appCreate = (name: string) => request('/admin/api/api_create', { name: name }, { loading: true } as ReqOpt)
+
+export const appSecretReset = () => request('/admin/api/api_secret_reset', null, { loading: true } as ReqOpt)
+
+export const appRename = (name: string) => request('/admin/api/modify_api_name', { name: name }, { loading: true } as ReqOpt)
+
+/* ---------------- 概览统计 ---------------- */
+
+export const statistics = () => request('/admin/api/statistics_obtain', null, { silent: true } as ReqOpt)
+
+/** type: daystart | monthstart | dayregister | monthlyregistration | sign */
+export const statisticsDetails = (type: string) =>
+  request('/admin/api/statistics_details', { type: type }, { silent: true } as ReqOpt)
+
+/* ---------------- 用户管理 ---------------- */
+
+export function userList(params: any | null = null): Promise<UTSJSONObject> {
+  return request('/admin/api/user_list', params, { silent: true } as ReqOpt)
+}
+
+export const userDetails = (user: string) =>
+  request('/admin/api/user_query_details', { user: user }, { silent: true } as ReqOpt)
+
+/** type: plus 增加 / reduce 扣除 */
+export const userCoin = (user: string, type: string, value: number) =>
+  request('/admin/api/user_api_coin', { user: user, type: type, value: value }, { loading: true, loadingText: '处理中' } as ReqOpt)
+
+/** pay: y 年 / m 月 / d 天 / h 小时；type: plus 增加 / reduce 减少 */
+export const userVip = (user: string, type: string, pay: string, value: number) =>
+  request('/admin/api/user_vip', { user: user, type: type, pay: pay, value: value }, { loading: true, loadingText: '处理中' } as ReqOpt)
+
+/** days > 0 封禁对应天数；days <= 0 解封 */
+export const userBan = (user: string, days: number) =>
+  request(
+    '/admin/api/user_api_ban',
+    days > 0 ? { user: user, days: days } : { user: user, type: 'unban' },
+    { loading: true, loadingText: '处理中' } as ReqOpt,
+  )
+
+export const userModify = (params: any) => request('/admin/api/user_api', params, { loading: true } as ReqOpt)
+
+export const userDelete = (user: string) =>
+  request('/admin/api/user_api_delete', { user: user }, { loading: true } as ReqOpt)
+
+/* ---------------- 卡密管理 ---------------- */
+
+/** type: coin / vip；amount 金币数或会员天数；count 生成数量 */
+export const codeCreate = (params: any) =>
+  request('/admin/api/dense_api_establish', params, { loading: true, loadingText: '生成中' } as ReqOpt)
+
+export function codeList(params: any | null = null): Promise<UTSJSONObject> {
+  return request('/admin/api/dense_obtain_list', params, { silent: true } as ReqOpt)
+}
+
+export const codeRevoke = (id: string) => request('/admin/api/dense_api_delete', { id: id }, { loading: true } as ReqOpt)
+
+/* ---------------- 商品管理 ---------------- */
+
+export const shopList = () => request('/admin/api/shop_obtain_list', null, { silent: true } as ReqOpt)
+
+/** 单个商品详情（编辑页用） */
+export const shopDetails = (id: string) =>
+  request('/admin/api/shop_obtain_details', { id: id }, { loading: true, loadingText: '读取中' } as ReqOpt)
+
+/** 带 id 走修改，不带 id 走新建 */
+export function shopSave(params: any): Promise<UTSJSONObject> {
+  const po = params as UTSJSONObject
+  return request(
+    po['id'] != null ? '/admin/api/shop_api_modify' : '/admin/api/shop_api_establish',
+    params,
+    { loading: true } as ReqOpt,
+  )
+}
+
+export const shopDelete = (id: string) => request('/admin/api/shop_api_delete', { id: id }, { loading: true } as ReqOpt)
+
+export function orderList(limit: number = 30): Promise<UTSJSONObject> {
+  return request('/admin/api/shop_order_list', { limit: limit }, { silent: true } as ReqOpt)
+}
+
+/* ---------------- 版本 / 检测更新 ---------------- */
+
+export function appCheckUpdate(version: string, versionCode: number, plat: string, appid: string = ''): Promise<UTSJSONObject> {
+  return request(
+    '/api/app_check_update',
+    {
+      appid: appid != '' ? appid : store.appid,
+      version: version,
+      version_code: versionCode,
+      platform: plat,
+    },
+    { auth: true, appid: false, silent: true } as ReqOpt,
+  )
+}
+
+/* ---------------- 反馈 ---------------- */
+
+export const feedbackList = () => request('/admin/api/feedback_api_list', null, { silent: true } as ReqOpt)
+
+export const feedbackReply = (id: string, reply: string) =>
+  request('/admin/api/feedback_reply', { id: id, reply: reply }, { loading: true, loadingText: '发送中' } as ReqOpt)
+
+export const feedbackDelete = (id: string) =>
+  request('/admin/api/feedback_api_delete', { id: id }, { loading: true } as ReqOpt)

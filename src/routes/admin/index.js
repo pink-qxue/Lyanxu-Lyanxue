@@ -6,6 +6,7 @@ import redeem from './redeem.js'
 import docs from './docs.js'
 import content from './content.js'
 import pay from './pay.js'
+import forum from './forum.js'
 
 /**
  * §6.2 管理侧 API（前缀 /admin/api）
@@ -19,5 +20,6 @@ export default async function registerAdminRoutes(app) {
   docs(app)
   content(app)
   pay(app)
+  forum(app)
   app.log.info('管理侧接口已注册')
 }

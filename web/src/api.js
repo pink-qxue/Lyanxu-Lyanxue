@@ -1,13 +1,21 @@
 import { store, logout } from './store.js'
+import { pstore, platformLogout } from './pstore.js'
 import { toast } from './toast.js'
 
 /**
  * 后端所有接口都是 POST + x-www-form-urlencoded（兼容原 App），
  * 管理端带 Bearer 令牌。
+ *
+ * 两套后台按路径前缀自动选令牌：
+ *   /platform/api/**  → 平台令牌（platform_admins）
+ *   其余             → 站长令牌（admin）
  */
+const isPlatform = (path) => path.startsWith('/platform/api')
+
 export async function post(path, body = {}) {
   const headers = { 'content-type': 'application/x-www-form-urlencoded' }
-  if (store.token) headers.authorization = `Bearer ${store.token}`
+  const token = isPlatform(path) ? pstore.token : store.token
+  if (token) headers.authorization = `Bearer ${token}`
 
   const payload = {}
   for (const [k, v] of Object.entries(body)) {
@@ -32,9 +40,15 @@ export async function post(path, body = {}) {
   }
 
   if (json.code === '-1' && String(json.msg).includes('登录状态已失效')) {
-    logout()
-    toast.error('登录已过期，请重新登录')
-    setTimeout(() => (location.hash = '#/login'), 300)
+    if (isPlatform(path)) {
+      platformLogout()
+      toast.error('平台登录已过期，请重新登录')
+      setTimeout(() => (location.hash = '#/platform/login'), 300)
+    } else {
+      logout()
+      toast.error('登录已过期，请重新登录')
+      setTimeout(() => (location.hash = '#/login'), 300)
+    }
   }
   return json
 }

@@ -12,7 +12,8 @@ import { S } from '../../core/validate.js'
 
 export async function currentBoss(request, p = {}) {
   const payload = verifyToken(bearer(request))
-  if (payload?.id) {
+  // 平台令牌（scope='platform'）不允许在站长接口里当作站长身份
+  if (payload?.id && payload.scope !== 'platform') {
     const boss = await db('admin').where({ id: payload.id }).first()
     if (boss && boss.status === 'active') return boss
   }
@@ -48,6 +49,9 @@ export async function requireApp(request, p) {
   return { ok: true, boss: auth.boss, app }
 }
 
+/** 应用是否被平台冻结（站长侧只读状态，不能自己解冻） */
+export const isFrozen = (app) => app?.platform_status === 'frozen'
+
 export const appOf = (row) => ({
   id: row.id,
   appid: row.appid,
@@ -69,4 +73,7 @@ export const appOf = (row) => ({
   shop_closed_msg: row.shop_closed_msg,
   mail_from: row.mail_from || '',
   mail_secret_set: !!row.mail_secret,
+  // 平台冻结状态：站长只读，不能自己解
+  status: row.platform_status || 'normal',
+  freeze_reason: row.freeze_reason || '',
 })

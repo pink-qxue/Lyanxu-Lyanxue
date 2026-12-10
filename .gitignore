@@ -9,3 +9,9 @@ server.log
 dist-package/
 .workbuddy/
 mobile/unpackage/
+mobile-x/unpackage/
+mobile.zip
+微信图片_*.png
+# 编辑器（HBuilderX / HBuilderV）本地状态，不入库
+.hbuilderx/
+.hbuilderv/

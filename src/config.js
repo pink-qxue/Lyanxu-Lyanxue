@@ -50,6 +50,16 @@ export const config = {
 
   // 会员单价（元/天），站长充值用；原版按套餐在后台配
   vipPricePerDay: Number(process.env.VIP_PRICE_PER_DAY || 0.5),
+
+  /* 澜枢通行证（统一账号）——只用于站长登录，终端用户与平台管理员仍走本地账号
+   * 文档：澜枢登录 · 通行证接入指南 v1.0 */
+  passport: {
+    // 显式设成空字符串即关闭通行证登录入口（登录页不显示该 tab）
+    base: process.env.PASSPORT_BASE === undefined ? 'http://lyanxu.cn:106' : String(process.env.PASSPORT_BASE).trim(),
+    timeoutMs: Number(process.env.PASSPORT_TIMEOUT_MS || 6000),
+    // 令牌校验结果缓存，避免每个请求都打通行证服务
+    cacheMs: Number(process.env.PASSPORT_CACHE_MS || 60000),
+  },
 }
 
 export default config

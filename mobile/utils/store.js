@@ -41,6 +41,23 @@ function persist() {
   } catch (e) {}
 }
 
+/**
+ * 校正 appid：
+ * - 没有应用列表时一律清空（否则会残留上一个账号的 appid，请求打到别人的应用上）
+ * - 当前 appid 不在列表里时回落到第一个
+ * - 列表为空但 config 里写了默认 appid 才兜底
+ */
+function syncAppid() {
+  const apps = Array.isArray(store.apps) ? store.apps : []
+  if (!apps.length) {
+    store.appid = APP.appid || ''
+    return
+  }
+  if (!apps.some((a) => a && a.appid === store.appid)) {
+    store.appid = apps[0]?.appid || APP.appid || ''
+  }
+}
+
 export function isLogin() {
   return !!store.token
 }
@@ -49,12 +66,8 @@ export function isLogin() {
 export function saveAuth({ token, admin, apps } = {}) {
   if (token) store.token = token
   if (admin) store.admin = admin
-  if (Array.isArray(apps)) {
-    store.apps = apps
-    const has = apps.some((a) => a.appid === store.appid)
-    if (!has) store.appid = apps[0]?.appid || ''
-  }
-  if (!store.appid && APP.appid) store.appid = APP.appid
+  if (Array.isArray(apps)) store.apps = apps
+  syncAppid()
   persist()
 }
 
@@ -71,7 +84,7 @@ export function setAppid(appid) {
 
 export function setApps(apps) {
   store.apps = Array.isArray(apps) ? apps : []
-  if (!store.apps.some((a) => a.appid === store.appid)) store.appid = store.apps[0]?.appid || ''
+  syncAppid()
   persist()
 }
 
@@ -88,6 +101,18 @@ export function clearAuth() {
 /** 当前应用对象 */
 export function currentApp() {
   return store.apps.find((a) => a.appid === store.appid) || null
+}
+
+/**
+ * 该站长账号是否同时是平台管理员
+ *
+ * 后端 /admin/api/me 的 admin.is_platform 是字符串 'true'/'false'，
+ * 只有 is_platform=1 的站长账号（默认是 admin）才看得到平台后台入口。
+ */
+export function isPlatformAdmin() {
+  const a = store.admin
+  if (a == null) return false
+  return String(a['is_platform'] || '') === 'true'
 }
 
 /** 当前应用显示名 */

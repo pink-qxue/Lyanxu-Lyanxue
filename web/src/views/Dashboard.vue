@@ -101,7 +101,7 @@ onMounted(load)
         <div style="margin-top:16px">
           <div class="small muted" style="margin-bottom:6px">最近公告</div>
           <div v-if="!notices.length" class="small muted">暂无</div>
-          <div v-for="n in notices.slice(0, 4)" :key="n.id" class="small" style="padding:8px 0;border-bottom:1px solid #eef1f6">
+          <div v-for="n in notices.slice(0, 4)" :key="n.id" class="small" style="padding:8px 0;border-bottom:1px solid var(--line-3)">
             <div style="white-space:pre-wrap">{{ n.content }}</div>
             <div class="muted" style="font-size:11.5px;margin-top:2px">{{ fmtTime(n.time) }}</div>
           </div>

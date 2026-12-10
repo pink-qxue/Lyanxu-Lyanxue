@@ -12,7 +12,7 @@ const releases = ref([])
 const docs = ref([])
 
 const noticeForm = ref({ content: '' })
-const releaseForm = ref({ edition: '', link: '', content: '' })
+const releaseForm = ref({ edition: '', link: '', content: '', force: false })
 const docForm = ref({ title: '', content: '' })
 const editingDoc = ref(null)
 
@@ -45,9 +45,10 @@ async function delNotice(n) {
 
 async function publishRelease() {
   if (!releaseForm.value.edition.trim() || !releaseForm.value.link.trim()) return toast.error('版本号与下载链接必填')
-  const r = await call('/admin/api/update_release', { appid: appid.value, ...releaseForm.value })
+  const { force, ...rest } = releaseForm.value
+  const r = await call('/admin/api/update_release', { appid: appid.value, ...rest, force: force ? '1' : '0' })
   if (r.code === '1') {
-    releaseForm.value = { edition: '', link: '', content: '' }
+    releaseForm.value = { edition: '', link: '', content: '', force: false }
     load()
   }
 }
@@ -80,6 +81,23 @@ async function delDoc(d) {
   if (r.code === '1') load()
 }
 
+/* ---------------- 邮件 ---------------- */
+const mailForm = ref({ email: '', title: '', content: '' })
+const mailBusy = ref(false)
+
+async function sendMail() {
+  if (!mailForm.value.email.trim()) return toast.error('收件邮箱不能为空')
+  if (!mailForm.value.title.trim()) return toast.error('邮件标题不能为空')
+  if (!mailForm.value.content.trim()) return toast.error('邮件内容不能为空')
+  mailBusy.value = true
+  const r = await call('/admin/api/email_send', { appid: appid.value, ...mailForm.value })
+  mailBusy.value = false
+  if (r.code === '1') {
+    toast.success('邮件已发送')
+    mailForm.value = { email: '', title: '', content: '' }
+  }
+}
+
 onMounted(load)
 </script>
 
@@ -92,6 +110,7 @@ onMounted(load)
         <button :class="{ on: tab === 'notice' }" @click="tab = 'notice'">公告</button>
         <button :class="{ on: tab === 'release' }" @click="tab = 'release'">版本更新</button>
         <button :class="{ on: tab === 'doc' }" @click="tab = 'doc'">文档</button>
+        <button :class="{ on: tab === 'mail' }" @click="tab = 'mail'">邮件</button>
       </div>
 
       <!-- 公告 -->
@@ -121,20 +140,25 @@ onMounted(load)
           <div class="field grow" style="flex:2"><label>下载链接</label><input v-model.trim="releaseForm.link" placeholder="https://…/app.apk" /></div>
         </div>
         <div class="field"><label>更新说明</label><textarea v-model="releaseForm.content"></textarea></div>
+        <label class="check" style="margin:0 0 12px">
+          <input type="checkbox" v-model="releaseForm.force" />
+          <span>强制更新（低于此版本号的客户端启动时必须升级）</span>
+        </label>
         <button class="btn primary" @click="publishRelease">发布新版本</button>
 
         <div class="table-wrap" style="margin-top:16px">
           <table>
-            <thead><tr><th>版本</th><th>链接</th><th>说明</th><th>当前</th><th>时间</th></tr></thead>
+            <thead><tr><th>版本</th><th>链接</th><th>说明</th><th>强制</th><th>当前</th><th>时间</th></tr></thead>
             <tbody>
               <tr v-for="r in releases" :key="r.id">
                 <td class="mono">{{ r.edition }}</td>
                 <td class="small" style="max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ r.link }}</td>
                 <td class="small muted" style="max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ r.content }}</td>
+                <td><span v-if="r.force" class="badge amber">强制</span><span v-else class="small muted">否</span></td>
                 <td><span v-if="r.latest" class="badge green">最新</span></td>
                 <td class="small nowrap muted">{{ fmtTime(r.time) }}</td>
               </tr>
-              <tr v-if="!releases.length"><td colspan="5"><div class="empty">暂无版本</div></td></tr>
+              <tr v-if="!releases.length"><td colspan="6"><div class="empty">暂无版本</div></td></tr>
             </tbody>
           </table>
         </div>
@@ -167,6 +191,18 @@ onMounted(load)
               </tbody>
             </table>
           </div>
+        </div>
+      </div>
+      <!-- 邮件 -->
+      <div v-if="tab === 'mail'">
+        <div class="row">
+          <div class="field grow"><label>收件邮箱</label><input v-model.trim="mailForm.email" placeholder="user@example.com" /></div>
+          <div class="field grow" style="flex:2"><label>标题</label><input v-model.trim="mailForm.title" /></div>
+        </div>
+        <div class="field"><label>内容</label><textarea v-model="mailForm.content" style="min-height:150px"></textarea></div>
+        <div class="row" style="align-items:center">
+          <button class="btn primary" :disabled="mailBusy" @click="sendMail">{{ mailBusy ? '发送中…' : '发送邮件' }}</button>
+          <span class="small muted">发件邮箱在「我的应用 → 邮件」里配置（SMTP），未配置会提示失败。</span>
         </div>
       </div>
     </div>

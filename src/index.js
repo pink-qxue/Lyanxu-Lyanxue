@@ -1,8 +1,9 @@
 import cron from 'node-cron'
 import { buildApp } from './app.js'
 import config from './config.js'
-import db, { ensureSchema, ping, isSqlite } from './db.js'
+import db, { ensureSchema, ensureColumns, ensureIndexes, ping, isSqlite } from './db.js'
 import { nowStr } from './core/time.js'
+import { ensurePlatformAdmin, ensureBossPlatformAdmin, ensureSquareBoards } from './scripts/platform-init.js'
 
 async function cleanup() {
   try {
@@ -23,8 +24,15 @@ async function main() {
   const app = await buildApp()
   try {
     await ensureSchema()
+    // 老库升级：schema.sql 建表用 IF NOT EXISTS，新增列必须显式补
+    await ensureColumns()
+    await ensureIndexes()
     await ping()
     app.log.info(`数据库就绪（${isSqlite ? 'sqlite' : 'mysql'}）`)
+    // 平台最终管理员与站长社区默认板块（已存在则跳过）
+    await ensurePlatformAdmin({ quiet: true })
+    await ensureBossPlatformAdmin({ quiet: true })
+    await ensureSquareBoards({ quiet: true })
   } catch (err) {
     app.log.error(`数据库初始化失败：${err.message}`)
     if (!isSqlite) {

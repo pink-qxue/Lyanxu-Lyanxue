@@ -1,0 +1,144 @@
+import { APP } from '@/config.uts'
+import { toStr } from '@/utils/format.uts'
+
+const KEY = 'lyx.mobile.admin'
+
+/**
+ * 全局登录态（站长）
+ *
+ * token   登录后下发的 Bearer 令牌，所有管理接口靠它鉴权
+ * admin   { id, username, email, qq, vip, viptime, created }
+ * apps    当前站长名下的应用列表 [{ appid, name, secret, ... }]
+ * appid   当前正在操作的应用
+ *
+ * 注意：这里不存密码。密码只在登录那一次请求里用，令牌过期就重新登录。
+ */
+export type StoreState = {
+  token: string
+  admin: any
+  apps: Array<any>
+  appid: string
+}
+
+function read(): UTSJSONObject {
+  try {
+    const v = uni.getStorageSync(KEY)
+    if (v == null || v == '') return {} as UTSJSONObject
+    if (typeof v == 'string') return JSON.parse(v as string) as UTSJSONObject
+    return v as UTSJSONObject
+  } catch (e) {
+    return {} as UTSJSONObject
+  }
+}
+
+const savedObj: UTSJSONObject = read()
+
+export const store = reactive({
+  token: toStr(savedObj['token']),
+  admin: savedObj['admin'] as any,
+  apps: (Array.isArray(savedObj['apps']) ? (savedObj['apps'] as Array<any>) : ([] as Array<any>)),
+  appid: toStr(savedObj['appid']),
+} as StoreState)
+
+function persist(): void {
+  try {
+    uni.setStorageSync(
+      KEY,
+      JSON.stringify({ token: store.token, admin: store.admin, apps: store.apps, appid: store.appid }),
+    )
+  } catch (e) {}
+}
+
+/**
+ * 校正 appid：
+ * - 没有应用列表时一律清空（否则会残留上一个账号的 appid，请求打到别人的应用上）
+ * - 当前 appid 不在列表里时回落到第一个
+ * - 列表为空但 config 里写了默认 appid 才兜底
+ */
+function syncAppid(): void {
+  const apps: Array<any> = store.apps
+  if (apps.length == 0) {
+    store.appid = APP.appid
+    return
+  }
+  let found = false
+  for (let i = 0; i < apps.length; i++) {
+    const a: UTSJSONObject | null = apps[i] as UTSJSONObject | null
+    if (a != null && toStr(a['appid']) == store.appid) found = true
+  }
+  if (!found) {
+    const first: UTSJSONObject | null = apps[0] as UTSJSONObject | null
+    const fa: string = first == null ? '' : toStr(first['appid'])
+    store.appid = fa != '' ? fa : APP.appid
+  }
+}
+
+export function isLogin(): boolean {
+  return store.token != ''
+}
+
+/** 登录/注册成功后写入 */
+export function saveAuth(token: string = '', admin: any | null = null, apps: Array<any> | null = null): void {
+  if (token != '') store.token = token
+  if (admin != null) store.admin = admin
+  if (apps != null) store.apps = apps
+  syncAppid()
+  persist()
+}
+
+/** 仅刷新资料（改密码/改邮箱后） */
+export function patchAdmin(patch: any): void {
+  const patchObj: UTSJSONObject = patch as UTSJSONObject
+  const cur: UTSJSONObject = store.admin == null ? ({} as UTSJSONObject) : (store.admin as UTSJSONObject)
+  const keys = UTSJSONObject.keys(patchObj)
+  const next: UTSJSONObject = {}
+  UTSJSONObject.keys(cur).forEach((k: string) => {
+    next[k] = cur[k]
+  })
+  keys.forEach((k: string) => {
+    next[k] = patchObj[k]
+  })
+  store.admin = next
+  persist()
+}
+
+export function setAppid(appid: string): void {
+  store.appid = appid
+  persist()
+}
+
+export function setApps(apps: any | null): void {
+  // 形参收 any|null：Kotlin 泛型不变，Array<UTSJSONObject> 传不进 Array<any>
+  store.apps = Array.isArray(apps) ? (apps as Array<any>) : ([] as Array<any>)
+  syncAppid()
+  persist()
+}
+
+export function clearAuth(): void {
+  store.token = ''
+  store.admin = {}
+  store.apps = []
+  store.appid = ''
+  try {
+    uni.removeStorageSync(KEY)
+  } catch (e) {}
+}
+
+/** 当前应用对象 */
+export function currentApp(): any {
+  let hit: any = {}
+  store.apps.forEach((item: any) => {
+    const a: UTSJSONObject | null = item as UTSJSONObject | null
+    if (a != null && toStr(a['appid']) == store.appid) hit = a
+  })
+  return hit
+}
+
+/** 当前应用显示名 */
+export function currentAppName(): string {
+  const a: UTSJSONObject | null = currentApp() as UTSJSONObject | null
+  if (a == null) return store.appid != '' ? store.appid : '未选择应用'
+  const name: string = toStr(a['name'])
+  if (name != '') return name
+  return store.appid != '' ? store.appid : '未选择应用'
+}

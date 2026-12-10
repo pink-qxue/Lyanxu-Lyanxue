@@ -15,6 +15,9 @@ import { fail } from './response.js'
 
 export const SCOPE_FAIL = () => fail('API不存在或账号不匹配')
 
+/** 平台把应用冻结了：所有终端用户接口直接拒绝 */
+export const APP_FROZEN = () => fail('该应用已被平台暂停服务，请联系应用方')
+
 const s = (v) => (v === undefined || v === null ? '' : String(v).trim())
 
 /**
@@ -27,6 +30,7 @@ export async function resolveApp(params = {}) {
 
   const app = await db('api_apps').where({ appid }).first()
   if (!app) return { ok: false, res: SCOPE_FAIL() }
+  if (app.platform_status === 'frozen') return { ok: false, res: APP_FROZEN() }
 
   const bossName = s(params.backstage) || s(params.user)
   const bossPass = s(params.password) || s(params.pass)
@@ -57,6 +61,7 @@ export async function locateApp(params = {}) {
   if (!appid) return { ok: false, res: SCOPE_FAIL() }
   const app = await db('api_apps').where({ appid }).first()
   if (!app) return { ok: false, res: SCOPE_FAIL() }
+  if (app.platform_status === 'frozen') return { ok: false, res: APP_FROZEN() }
 
   const bossName = s(params.backstage) || s(params.user)
   if (!bossName) return { ok: false, res: SCOPE_FAIL() }

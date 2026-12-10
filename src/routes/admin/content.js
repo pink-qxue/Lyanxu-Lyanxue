@@ -67,10 +67,32 @@ export default function register(app) {
         link: S(p.link).slice(0, 512),
         content: S(p.content),
         is_latest: 1,
+        force: S(p.force) === '1' || S(p.force) === 'true' ? 1 : 0,
         created_at: nowStr(),
       })
     })
     return ok('发布成功', { id })
+  })
+
+  /* 修改某条版本（版本号 / 更新内容 / 更新链接 / 是否强制），移动端更新检测读的就是这一条 */
+  route(app, '/admin/api/update_edit', async (p, request) => {
+    const s = await requireApp(request, p)
+    if (!s.ok) return s.res
+    const err = requireFields(p, [['id', '版本ID']])
+    if (err) return err
+
+    const row = await db('releases').where({ id: S(p.id), app_id: s.app.id }).first()
+    if (!row) return fail('版本不存在')
+
+    const patch = {}
+    if (S(p.edition)) patch.edition = S(p.edition).slice(0, 32)
+    if (S(p.link)) patch.link = S(p.link).slice(0, 512)
+    if (p.content !== undefined) patch.content = S(p.content)
+    if (p.force !== undefined) patch.force = S(p.force) === '1' || S(p.force) === 'true' ? 1 : 0
+    if (!Object.keys(patch).length) return fail('没有要修改的内容')
+
+    await db('releases').where({ id: row.id }).update(patch)
+    return ok('已保存')
   })
 
   route(app, '/admin/api/release_list', async (p, request) => {
@@ -84,6 +106,7 @@ export default function register(app) {
         link: r.link,
         content: r.content || '',
         latest: !!Number(r.is_latest),
+        force: !!Number(r.force),
         time: unix(r.created_at),
       })),
     })

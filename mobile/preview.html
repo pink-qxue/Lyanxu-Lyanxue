@@ -5,55 +5,64 @@
 <title>澜枢 · 涟雪云 · 站长移动端界面预览</title>
 <style>
   :root{
-    --bg:#eceae4; --panel:#fff; --ink:#16181a; --muted:#6f7175; --faint:#9b9d9f;
-    --line:#e3e0d7; --accent:#ff5a1f; --accent-soft:#fff2ea; --ok:#128a52; --warn:#b45309; --danger:#c62f2f;
+    --paper:#ecece7; --paper-2:#f4f4ef; --paper-3:#e4e5df;
+    --ink:#14160f; --muted:#6b6f62; --faint:#9a9e90;
+    --line:rgba(20,22,15,.22); --line-2:rgba(20,22,15,.12); --line-3:rgba(20,22,15,.06);
+    --sig:#e8450f; --sig-soft:rgba(232,69,15,.1); --sig-line:rgba(232,69,15,.4);
+    --ok:#2f6b3f; --warn:#8a5a00; --danger:#a51f1f; --vi:#4b3f8f;
+    /* 旧名映射 */
+    --bg:var(--paper); --panel:var(--paper-2); --accent:var(--sig); --accent-soft:var(--sig-soft);
   }
   *{box-sizing:border-box}
-  body{margin:0;background:var(--bg);color:var(--ink);
-    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;}
+  body{margin:0;background:var(--paper);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    background-image:linear-gradient(var(--line-3) 1px,transparent 1px),
+      linear-gradient(90deg,var(--line-3) 1px,transparent 1px);
+    background-size:48px 48px;}
   .wrap{max-width:1800px;margin:0 auto;padding:36px 28px 90px}
   .head{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:26px}
   .brand{font-size:26px;font-weight:700;letter-spacing:2px}
   .sub{font-size:11px;letter-spacing:3px;color:var(--faint);font-family:ui-monospace,Menlo,Consolas,monospace;margin-top:4px}
-  .tag{font-size:11px;letter-spacing:1px;border:1px solid var(--line);background:#fff;border-radius:4px;padding:5px 10px;color:var(--muted)}
+  .tag{font-size:10px;letter-spacing:1.4px;border:1px solid var(--line);background:transparent;border-radius:0;
+    padding:5px 10px;color:var(--muted);font-family:ui-monospace,Menlo,Consolas,monospace;text-transform:uppercase}
   .phones{display:flex;gap:26px;flex-wrap:wrap}
   .phone{width:340px;flex:0 0 340px}
-  .frame{background:#111;border-radius:34px;padding:9px;box-shadow:0 18px 40px -22px rgba(0,0,0,.45)}
-  .screen{background:#f4f3ef;border-radius:27px;overflow:hidden;height:706px;display:flex;flex-direction:column}
+  .frame{background:#111;border-radius:0;padding:9px;box-shadow:0 18px 40px -22px rgba(0,0,0,.45)}
+  .screen{background:#f4f3ef;border-radius:0;overflow:hidden;height:706px;display:flex;flex-direction:column}
   .nav{height:52px;display:flex;align-items:center;justify-content:center;border-bottom:1px solid var(--line);background:#f7f6f2;font-size:14px;font-weight:600}
   .body{padding:14px;overflow:hidden;flex:1}
   .tabbar{height:56px;border-top:1px solid var(--line);background:#fff;display:flex;align-items:center;justify-content:space-around;font-size:11px;color:#8a8d91}
   .tabbar .on{color:var(--accent);font-weight:600}
-  .card{background:#fff;border:1px solid var(--line);border-radius:8px;padding:14px;margin-bottom:10px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:0;padding:14px;margin-bottom:10px}
   .card.flat{padding:0;overflow:hidden}
   .row{display:flex;align-items:center;justify-content:space-between;gap:8px}
   .mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums}
   .label{font-size:11px;color:#8a8d91;letter-spacing:1px;margin-bottom:6px}
   .big{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:32px;font-weight:700;line-height:1.05}
-  .badge{font-size:10px;border:1px solid var(--line);border-radius:4px;padding:2px 7px;color:var(--muted);background:#fbfaf7;white-space:nowrap}
+  .badge{font-size:10px;border:1px solid var(--line);border-radius:0;padding:2px 7px;color:var(--muted);background:#fbfaf7;white-space:nowrap}
   .badge.acc{border-color:#ffd8c7;background:var(--accent-soft);color:#d0450f}
   .badge.ok{border-color:#cdeadd;background:#eefaf3;color:var(--ok)}
   .badge.warn{border-color:#f2e0bf;background:#fff8ec;color:var(--warn)}
   .badge.dgr{border-color:#f0cfcf;background:#fdf2f2;color:var(--danger)}
-  .btn{height:38px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:500;border:1px solid #d9d6cc;background:#fff}
+  .btn{height:38px;border-radius:0;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:500;border:1px solid #d9d6cc;background:#fff}
   .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
   .btn.ghost{background:transparent;color:var(--muted);border-color:var(--line)}
   .btn.danger{background:#fff;border-color:#f0cfcf;color:var(--danger)}
-  .btn.sm{height:30px;font-size:11px;padding:0 10px;border-radius:6px}
-  .hero{border:1px solid var(--line);background:#fff;border-radius:8px;padding:14px;margin-bottom:10px}
+  .btn.sm{height:30px;font-size:11px;padding:0 10px;border-radius:0}
+  .hero{border:1px solid var(--line);background:#fff;border-radius:0;padding:14px;margin-bottom:10px}
   .hero .name{font-size:19px;font-weight:700;letter-spacing:1px}
   .line2{height:2px;background:linear-gradient(90deg,var(--accent) 0 18%,var(--line) 18% 100%);margin:12px 0 8px}
   .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
   .grid.four{grid-template-columns:repeat(4,1fr)}
-  .cell{background:#fbfaf7;border:1px solid #eeebe2;border-radius:7px;padding:10px}
+  .cell{background:#fbfaf7;border:1px solid #eeebe2;border-radius:0;padding:10px}
   .cell .n{font-size:20px;font-weight:700;font-family:ui-monospace,Menlo,Consolas,monospace}
   .cell .t{font-size:11px;color:var(--faint)}
   .tiny{font-size:11px}
   .small{font-size:12px}
   .muted{color:var(--muted)}
   .faint{color:var(--faint)}
-  .input{height:38px;border:1px solid var(--line);background:#fbfaf7;border-radius:8px;display:flex;align-items:center;padding:0 12px;font-size:13px;color:#b3b5b8;margin-bottom:10px}
-  .avatar{width:40px;height:40px;border-radius:7px;background:var(--accent-soft);border:1px solid #ffd8c7;color:#d0450f;font-size:17px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:0 0 40px}
+  .input{height:38px;border:1px solid var(--line);background:#fbfaf7;border-radius:0;display:flex;align-items:center;padding:0 12px;font-size:13px;color:#b3b5b8;margin-bottom:10px}
+  .avatar{width:40px;height:40px;border-radius:0;background:var(--accent-soft);border:1px solid #ffd8c7;color:#d0450f;font-size:17px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:0 0 40px}
   .avatar.lg{width:48px;height:48px;font-size:20px;flex:0 0 48px}
   .li{display:flex;align-items:center;gap:10px;padding:11px 14px;border-bottom:1px solid #f1eee6}
   .li:last-child{border-bottom:none}
@@ -61,14 +70,94 @@
   .li .t2{font-size:11px;color:#8a8d91;margin-top:2px}
   .cellrow{display:flex;align-items:center;justify-content:space-between;height:42px;border-bottom:1px solid #f0ede4;font-size:12px;padding:0 14px}
   .cellrow:last-child{border-bottom:none}
-  .seg{display:flex;background:#f1eee6;border-radius:8px;padding:3px;margin-bottom:10px}
-  .seg > div{flex:1;height:30px;display:flex;align-items:center;justify-content:center;font-size:11px;color:#6f7175;border-radius:6px}
+  .seg{display:flex;background:#f1eee6;border-radius:0;padding:3px;margin-bottom:10px}
+  .seg > div{flex:1;height:30px;display:flex;align-items:center;justify-content:center;font-size:11px;color:#6f7175;border-radius:0}
   .seg > .on{background:#fff;color:var(--ink);font-weight:600}
   .bars{display:flex;align-items:flex-end;gap:3px;height:66px;border-bottom:1px solid #eeebe2;padding:0 2px}
-  .bars i{flex:1;background:linear-gradient(180deg,var(--accent),#ffb08a);border-radius:2px 2px 0 0;display:block}
+  .bars i{flex:1;background:linear-gradient(180deg,var(--accent),#ffb08a);border-radius:0;display:block}
   .cap{margin-top:10px;font-size:12px;color:var(--muted);letter-spacing:.5px}
   .cap b{color:var(--ink);font-weight:600}
   .code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;font-weight:600;letter-spacing:.5px}
+
+  /* ---- 卡片左上角定位角（与 App.vue 一致） ---- */
+  .card{position:relative}
+  .card::before{content:'';position:absolute;left:-1px;top:-1px;width:11px;height:11px;
+    border-top:2px solid var(--accent);border-left:2px solid var(--accent);
+    border-top-left-radius:0;opacity:.7}
+  .card.flat::before{opacity:.35;z-index:3}
+
+  /* ---- 登录页右上角校准环 ---- */
+  .ornament{position:absolute;right:-55px;top:-40px;width:210px;height:210px;color:#16181a;opacity:.07;pointer-events:none}
+  .ornament svg{width:100%;height:100%}
+
+  /* ---- 指标格信号线 ---- */
+  .cell{position:relative;overflow:hidden}
+  .cell::before{content:'';position:absolute;left:0;top:0;width:17px;height:3px;background:#d9d6cc}
+  .cell.hot{background:#fffaf7;border-color:#ffe7db}
+  .cell.hot::before{background:var(--accent);width:30px}
+  .cell.hot .n{color:#d0450f}
+
+  /* ---- 开场动画（静态呈现一帧） ---- */
+  .ef-screen{background:#eceee9}
+  .ef{position:relative;flex:1;background:#eceee9;color:#14160f;overflow:hidden;
+    display:flex;align-items:center;justify-content:center}
+  .ef-grid{position:absolute;inset:0;
+    background-image:linear-gradient(rgba(20,22,15,.1) 1px,transparent 1px),
+      linear-gradient(90deg,rgba(20,22,15,.1) 1px,transparent 1px);
+    background-size:48px 48px}
+  .ef-glow{position:absolute;inset:0;
+    background:radial-gradient(ellipse 62% 58% at 50% 48%,rgba(255,255,255,.92) 0%,rgba(236,238,233,0) 72%)}
+  .ef-corner{position:absolute;width:22px;height:22px;border:1.5px solid #14160f}
+  .ef-corner.tl{top:14px;left:14px;border-right:0;border-bottom:0}
+  .ef-corner.tr{top:14px;right:14px;border-left:0;border-bottom:0}
+  .ef-corner.bl{bottom:14px;left:14px;border-right:0;border-top:0}
+  .ef-corner.br{bottom:14px;right:14px;border-left:0;border-top:0}
+  .ef-rule{position:absolute;left:52px;right:52px;height:1px;background:rgba(20,22,15,.18)}
+  .ef-rule.top{top:26px}
+  .ef-rule.bottom{bottom:26px}
+  .ef-ticks{position:absolute;top:12px;left:52px;right:52px;display:flex;justify-content:space-between;
+    font-family:ui-monospace,Menlo,Consolas,monospace;font-size:6px;letter-spacing:.08em;color:rgba(20,22,15,.42)}
+  .ef-reticle{position:absolute;width:250px;height:250px;color:#14160f;opacity:.16}
+  .ef-reticle svg{width:100%;height:100%}
+  .ef-stage{position:relative;z-index:3;text-align:center;padding:0 18px;margin-top:-6px}
+  .ef-kicker{display:flex;align-items:center;justify-content:center;gap:7px;
+    font-family:ui-monospace,Menlo,Consolas,monospace;font-size:7.5px;letter-spacing:.3em;color:rgba(20,22,15,.62)}
+  .ef-kicker i{width:4px;height:4px;background:#e8450f;display:block}
+  .ef-kicker em{font-style:normal;color:rgba(20,22,15,.34)}
+  .ef-zh{font-size:27px;font-weight:800;letter-spacing:.1em;text-indent:.1em;line-height:1.16;margin-top:10px}
+  .ef-latin{margin-top:9px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:8px;
+    letter-spacing:.34em;color:rgba(20,22,15,.6)}
+  .ef-meta{margin-top:14px;display:flex;justify-content:center;gap:12px;
+    font-family:ui-monospace,Menlo,Consolas,monospace;font-size:7.5px;letter-spacing:.1em;color:rgba(20,22,15,.55)}
+  .ef-meta b{color:#14160f;font-weight:600;margin-right:3px}
+  .ef-stamp{position:absolute;right:52px;bottom:74px;z-index:3;display:flex;flex-direction:column;gap:1px;
+    padding:5px 9px;border:2px solid #e8450f;color:#e8450f;transform:rotate(-3deg);
+    font-family:ui-monospace,Menlo,Consolas,monospace}
+  .ef-stamp .s1{font-size:8px;font-weight:700;letter-spacing:.24em}
+  .ef-stamp .s2{font-size:7px;letter-spacing:.3em;opacity:.85}
+  .ef-foot{position:absolute;left:52px;right:52px;bottom:36px;z-index:4;display:flex;align-items:center;gap:10px}
+  .ef-node{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:7px;letter-spacing:.2em;color:rgba(20,22,15,.45);white-space:nowrap}
+  .ef-bar{position:relative;flex:1;height:1px;background:rgba(20,22,15,.18)}
+  .ef-bar i{position:absolute;left:0;top:-1px;height:3px;width:72%;background:#e8450f}
+  .ef-skip{border:1px solid rgba(20,22,15,.32);padding:3px 8px;white-space:nowrap;
+    font-family:ui-monospace,Menlo,Consolas,monospace;font-size:7px;letter-spacing:.16em}
+  /* ---- 平台后台底部导航（自绘，不用原生 tabBar） ---- */
+  .pfnav{height:44px;border-top:1px solid var(--line-2);background:var(--paper-2);
+    display:flex;position:relative}
+  .pfnav::before{content:'';position:absolute;left:0;top:-1px;width:26px;height:2px;background:var(--sig)}
+  .pfnav>div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
+  .pfnav i{font-style:normal;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:7px;
+    letter-spacing:.1em;color:var(--faint);line-height:1}
+  .pfnav b{font-weight:400;font-size:9px;color:var(--muted);line-height:1.2}
+  .pfnav .on i{color:var(--sig)}
+  .pfnav .on b{color:var(--ink);font-weight:600}
+  .pfnav .on{position:relative}
+  .pfnav .on::after{content:'';position:absolute;bottom:5px;left:50%;margin-left:-7px;width:14px;height:2px;background:var(--sig)}
+  /* 板块 chip */
+  .chip{display:inline-block;border:1px solid var(--line-2);padding:4px 9px;font-size:10px;
+    color:var(--muted);margin-right:5px;background:var(--paper-2)}
+  .chip.on{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+  .btn.sm{height:26px;font-size:10px;padding:0 8px}
 </style>
 </head>
 <body>
@@ -83,15 +172,67 @@
   </div>
 
   <div class="phones">
+    <!-- 0 开场动画 -->
+    <div class="phone">
+      <div class="frame"><div class="screen ef-screen">
+        <div class="ef">
+          <div class="ef-grid"></div>
+          <div class="ef-glow"></div>
+          <div class="ef-corner tl"></div>
+          <div class="ef-corner tr"></div>
+          <div class="ef-corner bl"></div>
+          <div class="ef-corner br"></div>
+          <div class="ef-rule top"></div>
+          <div class="ef-rule bottom"></div>
+          <div class="ef-ticks">
+            <span>0000</span><span>0125</span><span>0250</span><span>0375</span><span>0500</span><span>0625</span><span>0750</span><span>0875</span><span>1000</span>
+          </div>
+          <div class="ef-reticle">
+            <svg viewBox="0 0 400 400" fill="none">
+              <circle cx="200" cy="200" r="188" stroke="currentColor" stroke-width="1" stroke-dasharray="2 9"/>
+              <circle cx="200" cy="200" r="150" stroke="currentColor" stroke-width="1" opacity=".55"/>
+              <circle cx="200" cy="200" r="112" stroke="currentColor" stroke-width="1" stroke-dasharray="7 7" opacity=".55"/>
+              <path d="M200 6v58M200 336v58M6 200h58M336 200h58" stroke="currentColor" stroke-width="1" opacity=".55"/>
+              <g stroke="currentColor" stroke-width="1.8" stroke-linecap="square">
+                <path d="M200 128v144"/><path d="M138 164l124 72"/><path d="M262 164l-124 72"/>
+                <path d="M186 152l14 10 14-10" stroke-width="1.2"/><path d="M186 248l14-10 14 10" stroke-width="1.2"/>
+              </g>
+              <rect x="195.5" y="195.5" width="9" height="9" fill="currentColor"/>
+            </svg>
+          </div>
+          <div class="ef-stage">
+            <div class="ef-kicker"><i></i><span>STATION MASTER</span><em>// 039</em></div>
+            <div class="ef-zh">澜枢 · 涟雪云</div>
+            <div class="ef-latin">LYANXU LYANXUE</div>
+            <div class="ef-meta"><span><b>NODE</b> 001</span><span><b>API</b> 039</span><span><b>TZ</b> +08</span></div>
+          </div>
+          <div class="ef-stamp"><span class="s1">SYSTEM READY</span><span class="s2">系统就绪</span></div>
+          <div class="ef-foot">
+            <span class="ef-node">FACILITY 001</span>
+            <div class="ef-bar"><i></i></div>
+            <span class="ef-skip">跳过 SKIP</span>
+          </div>
+        </div>
+      </div></div>
+      <div class="cap"><b>开场动画</b> · 首次 15s（带启动日志）/ 之后 2.6s，可跳过</div>
+    </div>
+
     <!-- 1 登录 -->
     <div class="phone">
       <div class="frame"><div class="screen">
         <div class="nav">站长登录</div>
         <div class="body">
-          <div style="padding:18px 4px 22px">
+          <div class="ornament">
+            <svg viewBox="0 0 200 200" fill="none">
+              <circle cx="100" cy="100" r="94" stroke="currentColor" stroke-width="1" stroke-dasharray="2 8"/>
+              <circle cx="100" cy="100" r="70" stroke="currentColor" stroke-width="1" opacity=".5"/>
+              <path d="M100 6v20M100 174v20M6 100h20M174 100h20" stroke="currentColor" stroke-width="1" opacity=".55"/>
+            </svg>
+          </div>
+          <div style="padding:18px 4px 22px;position:relative">
             <div class="row">
               <div>
-                <div style="font-size:22px;font-weight:700;letter-spacing:1.5px">澜枢 · 涟雪云</div>
+                <div style="font-size:23px;font-weight:800;letter-spacing:2px">澜枢 · 涟雪云</div>
                 <div class="sub" style="font-size:9.5px">STATION MASTER TERMINAL</div>
               </div>
               <div class="badge acc">站长端</div>
@@ -113,9 +254,9 @@
           </div>
 
           <div class="tiny faint" style="line-height:1.9;padding:0 4px">
-            · 这里登录的是站长账号（管理端），不是终端用户账号。<br>
-            · 登录后签发令牌保存在本机，退出登录即清除。<br>
-            · 忘记密码可先在电脑端后台改密码，再回来登录。
+            <span style="color:var(--accent)">·</span> 这里登录的是站长账号（管理端），不是终端用户账号。<br>
+            <span style="color:var(--accent)">·</span> 登录后签发令牌保存在本机，退出登录即清除。<br>
+            <span style="color:var(--accent)">·</span> 忘记密码可先在电脑端后台改密码，再回来登录。
           </div>
         </div>
         <div class="tabbar">
@@ -153,6 +294,33 @@
             </div>
           </div>
 
+          <div class="card" style="border-left:3px solid var(--sig)">
+            <div class="row" style="margin-bottom:6px">
+              <div style="font-size:12px;font-weight:600">站长社区 / COMMUNITY</div>
+              <div style="flex:1"></div>
+              <span class="mono" style="font-size:9px;color:var(--sig)">进入 ›</span>
+            </div>
+            <div style="padding:7px 0;border-bottom:1px solid var(--line-3)">
+              <div class="row" style="gap:4px;margin-bottom:3px">
+                <span class="tag pin">置顶</span>
+                <span style="flex:1;font-size:11px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">澜枢 · 涟雪云 v1.3.0 已发布</span>
+              </div>
+              <div class="t2 mono" style="font-size:8.5px"><span style="color:var(--sig)">平台公告</span> · 平台运营<span style="color:var(--vi)">（平台）</span> · 0 回 · 0 赞</div>
+            </div>
+            <div style="padding:7px 0;border-bottom:1px solid var(--line-3)">
+              <div style="font-size:11px;font-weight:600;margin-bottom:3px">大家平时都用什么方式管理卡密？</div>
+              <div class="t2 mono" style="font-size:8.5px"><span style="color:var(--sig)">综合讨论</span> · 平台运营 · 0 回 · 0 赞</div>
+            </div>
+            <div style="padding:7px 0">
+              <div style="font-size:11px;font-weight:600;margin-bottom:3px">签到接口返回 code=0 是功能关闭还是参数错了？</div>
+              <div class="t2 mono" style="font-size:8.5px"><span style="color:var(--sig)">技术互助</span> · 平台运营 · 0 回 · 0 赞</div>
+            </div>
+            <div class="row between" style="padding-top:7px">
+              <span class="mono" style="font-size:8.5px;color:var(--faint)">共 5 帖 · 全平台站长都在这里</span>
+              <span class="mono" style="font-size:8.5px;color:var(--sig)">全部 ›</span>
+            </div>
+          </div>
+
           <div class="card">
             <div class="row" style="margin-bottom:8px">
               <div style="font-size:12px;font-weight:600">数据概览 / TELEMETRY</div>
@@ -160,9 +328,11 @@
             </div>
             <div class="grid">
               <div class="cell"><div class="n">1,284</div><div class="t">用户总数</div></div>
-              <div class="cell"><div class="n">96</div><div class="t">今日启动</div></div>
-              <div class="cell"><div class="n">12</div><div class="t">今日注册</div></div>
-              <div class="cell"><div class="n">41</div><div class="t">今日签到</div></div>
+              <div class="cell hot"><div class="n">96</div><div class="t">今日启动</div></div>
+              <div class="cell hot"><div class="n">12</div><div class="t">今日注册</div></div>
+              <div class="cell hot"><div class="n">41</div><div class="t">今日签到</div></div>
+              <div class="cell"><div class="n">248</div><div class="t">本月注册</div></div>
+              <div class="cell"><div class="n">3,610</div><div class="t">累计订单</div></div>
             </div>
           </div>
 
@@ -183,7 +353,7 @@
         </div>
         <div class="tabbar"><div class="on">概览</div><div>用户</div><div>卡密</div><div>商品</div><div>我的</div></div>
       </div></div>
-      <div class="cap"><b>概览</b> · <span class="mono">statistics_obtain</span> + <span class="mono">statistics_details</span></div>
+      <div class="cap"><b>概览</b> · 社区热帖前置到首屏，<span class="mono">square_posts</span> 取最新 3 条</div>
     </div>
 
     <!-- 3 用户 -->
@@ -319,7 +489,7 @@
               <div style="font-size:12px;font-weight:600">当前应用 / APP</div>
               <div class="tiny faint">2 个</div>
             </div>
-            <div style="background:#fbfaf7;border:1px solid #eeebe2;border-radius:8px;padding:10px 12px">
+            <div style="background:#fbfaf7;border:1px solid #eeebe2;border-radius:0;padding:10px 12px">
               <div class="row">
                 <div>
                   <div class="small" style="font-weight:600">演示应用</div>
@@ -341,18 +511,283 @@
             <div class="cellrow"><span>修改密码</span><span class="faint">›</span></div>
             <div class="cellrow"><span>修改邮箱</span><span class="faint">admin@lyanxu.cn ›</span></div>
             <div class="cellrow"><span>意见反馈</span><span class="faint">›</span></div>
+          </div>
+
+          <div class="card flat">
+            <div class="cellrow"><span>接口文档</span><span class="faint">用户侧 40 · 管理侧 56 ›</span></div>
+            <div class="cellrow"><span>检测更新</span><span class="faint" style="color:var(--ok)">已是最新</span></div>
+            <div class="cellrow"><span>重播开场动画</span><span class="faint">15 秒完整版 ›</span></div>
             <div class="cellrow"><span>电脑端后台</span><span class="faint">功能更全 ›</span></div>
           </div>
 
           <div class="btn danger" style="margin-top:4px">退出登录</div>
+          <div style="text-align:center;font-size:9px;letter-spacing:1px;color:var(--faint);margin-top:12px;font-family:ui-monospace,Menlo,Consolas,monospace">LYANXU RELAY · MOBILE CONSOLE v1.0.0</div>
         </div>
         <div class="tabbar"><div>概览</div><div>用户</div><div>卡密</div><div>商品</div><div class="on">我的</div></div>
       </div></div>
-      <div class="cap"><b>我的</b> · 切换应用、改密码、退出登录</div>
+      <div class="cap"><b>我的</b> · 接口文档入口、切换应用、检测更新、重播动画、退出登录</div>
+    </div>
+
+    <!-- 站长社区（站长身份） -->
+    <div class="phone">
+      <div class="frame"><div class="screen">
+        <div class="nav">站长社区</div>
+        <div class="body">
+          <div style="white-space:nowrap;margin-bottom:8px">
+            <span class="chip on">全部</span>
+            <span class="chip">综合讨论</span>
+            <span class="chip">技术互助</span>
+            <span class="chip">平台公告</span>
+          </div>
+          <div class="row" style="gap:6px;margin-bottom:8px">
+            <div class="input" style="flex:1;margin:0">搜标题 / 内容 / 作者</div>
+            <div class="btn primary" style="width:44px">发帖</div>
+          </div>
+          <div class="seg"><div class="on">最新回复</div><div>最新发布</div><div>最热</div></div>
+          <div class="card flat">
+            <div class="li" style="align-items:flex-start">
+              <div style="flex:1">
+                <div class="row" style="gap:4px;margin-bottom:3px">
+                  <span class="tag pin">置顶</span>
+                  <span class="t1" style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">v1.3.0 已发布：移动端补齐平台后台</span>
+                </div>
+                <div class="t2" style="color:var(--muted)">本次更新带来两大变化：移动端新增站长社区与平台后台…</div>
+                <div class="t2 mono"><span style="color:var(--sig)">平台公告</span> · 平台 · 3 回 · 8 赞</div>
+              </div>
+            </div>
+            <div class="li" style="align-items:flex-start">
+              <div style="flex:1">
+                <div class="t1" style="margin-bottom:3px">签到接口返回 code=0 是什么情况</div>
+                <div class="t2" style="color:var(--muted)">今天签到一直返回 code=0，提示功能已关闭，是站长关了吗？</div>
+                <div class="t2 mono"><span style="color:var(--sig)">技术互助</span> · 张三 · 5 回 · 2 赞</div>
+              </div>
+            </div>
+            <div class="li" style="align-items:flex-start">
+              <div style="flex:1">
+                <div class="row" style="gap:4px;margin-bottom:3px">
+                  <span class="tag star">精华</span>
+                  <span class="t1" style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">如何把游戏金币体系接到涟雪云</span>
+                </div>
+                <div class="t2" style="color:var(--muted)">整理了一套从建表到发放金币的完整流程，附踩坑记录…</div>
+                <div class="t2 mono"><span style="color:var(--sig)">综合讨论</span> · 李四 · 12 回 · 21 赞</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="tabbar"><div>概览</div><div>用户</div><div>卡密</div><div>商品</div><div class="on">我的</div></div>
+      </div></div>
+      <div class="cap"><b>站长社区</b> · <span class="mono">/admin/api/square_*</span>，全平台站长共用一片广场</div>
+    </div>
+
+    <!-- 平台概览（平台身份） -->
+    <div class="phone">
+      <div class="frame"><div class="screen">
+        <div class="nav" style="justify-content:flex-start;padding:0 12px;gap:8px;border-top:3px solid var(--sig)">
+          <span style="display:inline-flex;align-items:center;gap:4px;background:var(--ink);padding:4px 8px">
+            <i style="width:5px;height:5px;background:var(--sig);display:block"></i>
+            <span style="font-family:ui-monospace;font-size:8px;letter-spacing:2px;color:var(--paper)">PLATFORM</span>
+          </span>
+          <span style="flex:1;font-size:12px;font-weight:700">平台概览</span>
+          <span class="tag" style="color:var(--sig);border-color:var(--sig-line);padding:2px 6px;font-size:8px">OWNER</span>
+        </div>
+        <div class="body">
+          <div style="display:flex;gap:6px;padding:7px 10px;border:1px solid rgba(138,90,0,.45);background:rgba(138,90,0,.08);margin-bottom:8px;align-items:center">
+            <span class="tag" style="color:var(--warn);border-color:rgba(138,90,0,.5);font-size:8px;padding:1px 5px">ALERT</span>
+            <span style="font-size:10px;color:var(--warn);flex:1">2 个应用处于冻结状态，终端用户已被拒绝访问</span>
+          </div>
+          <div class="card">
+            <div class="row" style="margin-bottom:8px"><div class="label" style="margin:0">全站指标 / TELEMETRY</div><div style="flex:1"></div><span class="mono" style="font-size:9px;color:var(--faint)">LIVE</span></div>
+            <div class="grid">
+              <div class="cell hot"><div class="n">28</div><div class="t">站长</div></div>
+              <div class="cell"><div class="n">3</div><div class="t">今日新增站长</div></div>
+              <div class="cell"><div class="n">64</div><div class="t">应用</div></div>
+              <div class="cell hot"><div class="n" style="color:var(--danger)">2</div><div class="t">冻结应用</div></div>
+              <div class="cell"><div class="n">1,284</div><div class="t">终端用户</div></div>
+              <div class="cell"><div class="n">47</div><div class="t">今日新增用户</div></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="row" style="margin-bottom:8px"><div class="label" style="margin:0">近 14 天新增 / TREND</div><div style="flex:1"></div>
+              <span class="mono" style="font-size:8px;color:var(--faint)">■ 站长 ■ 用户</span></div>
+            <div style="display:flex;align-items:flex-end;gap:2px;height:70px;border-bottom:1px solid var(--line-2)">
+              <i style="flex:1;height:22px;background:var(--sig);display:block"></i>
+              <i style="flex:1;height:38px;background:var(--faint);display:block"></i>
+              <i style="flex:1;height:14px;background:var(--sig);display:block"></i>
+              <i style="flex:1;height:46px;background:var(--faint);display:block"></i>
+              <i style="flex:1;height:30px;background:var(--sig);display:block"></i>
+              <i style="flex:1;height:58px;background:var(--faint);display:block"></i>
+              <i style="flex:1;height:18px;background:var(--sig);display:block"></i>
+              <i style="flex:1;height:42px;background:var(--faint);display:block"></i>
+              <i style="flex:1;height:26px;background:var(--sig);display:block"></i>
+              <i style="flex:1;height:52px;background:var(--faint);display:block"></i>
+              <i style="flex:1;height:34px;background:var(--sig);display:block"></i>
+              <i style="flex:1;height:64px;background:var(--faint);display:block"></i>
+              <i style="flex:1;height:20px;background:var(--sig);display:block"></i>
+              <i style="flex:1;height:48px;background:var(--faint);display:block"></i>
+            </div>
+          </div>
+          <div class="card">
+            <div class="row" style="margin-bottom:6px"><div class="label" style="margin:0">应用数排行 / TOP</div><div style="flex:1"></div><span class="mono" style="font-size:9px;color:var(--faint)">6 位</span></div>
+            <div class="row" style="gap:6px;padding:4px 0"><span class="mono" style="font-size:9px;color:var(--faint);width:14px">01</span><span style="font-size:11px;width:62px">陈站长</span><span style="flex:1;height:5px;background:var(--line-2)"><i style="display:block;height:100%;width:100%;background:var(--sig)"></i></span><span class="mono" style="font-size:10px">9</span></div>
+            <div class="row" style="gap:6px;padding:4px 0"><span class="mono" style="font-size:9px;color:var(--faint);width:14px">02</span><span style="font-size:11px;width:62px">张三</span><span style="flex:1;height:5px;background:var(--line-2)"><i style="display:block;height:100%;width:66%;background:var(--sig)"></i></span><span class="mono" style="font-size:10px">6</span></div>
+            <div class="row" style="gap:6px;padding:4px 0"><span class="mono" style="font-size:9px;color:var(--faint);width:14px">03</span><span style="font-size:11px;width:62px">李四</span><span style="flex:1;height:5px;background:var(--line-2)"><i style="display:block;height:100%;width:44%;background:var(--sig)"></i></span><span class="mono" style="font-size:10px">4</span></div>
+          </div>
+        </div>
+        <div class="pfnav"><div class="on"><i>01</i><b>概览</b></div><div><i>02</i><b>站长</b></div><div><i>03</i><b>应用</b></div><div><i>04</i><b>社区</b></div><div><i>05</i><b>我的</b></div></div>
+      </div></div>
+      <div class="cap"><b>平台概览</b> · <span class="mono">/platform/api/overview</span>，平台令牌 scope=platform</div>
+    </div>
+
+    <!-- 站长管理 -->
+    <div class="phone">
+      <div class="frame"><div class="screen">
+        <div class="nav" style="justify-content:flex-start;padding:0 12px;gap:8px;border-top:3px solid var(--sig)">
+          <span style="display:inline-flex;align-items:center;gap:4px;background:var(--ink);padding:4px 8px">
+            <i style="width:5px;height:5px;background:var(--sig);display:block"></i>
+            <span style="font-family:ui-monospace;font-size:8px;letter-spacing:2px;color:var(--paper)">PLATFORM</span>
+          </span>
+          <span style="flex:1;font-size:12px;font-weight:700">站长管理</span>
+          <span class="tag" style="padding:2px 6px;font-size:8px">OWNER</span>
+        </div>
+        <div class="body">
+          <div class="row" style="gap:6px;margin-bottom:8px">
+            <div class="input" style="flex:1;margin:0">搜账号 / 邮箱 / QQ</div>
+            <div class="btn primary sm" style="width:44px">查询</div>
+          </div>
+          <div class="seg"><div class="on">全部</div><div>正常</div><div>已禁用</div></div>
+          <div class="card flat">
+            <div class="li"><div class="avatar">陈</div><div style="flex:1;min-width:0">
+              <div class="row" style="gap:4px"><span class="t1" style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">chenboss</span><span class="tag" style="color:var(--sig);border-color:var(--sig-line);font-size:8px;padding:0 4px">会员</span></div>
+              <div class="t2">chen@mail.com · 9 个应用</div></div>
+              <span class="tag" style="color:var(--ok);border-color:rgba(47,107,63,.45);font-size:8px">正常</span></div>
+            <div class="li"><div class="avatar">张</div><div style="flex:1;min-width:0">
+              <div class="t1">zhangsan</div>
+              <div class="t2">zhang@mail.com · 6 个应用</div></div>
+              <span class="tag" style="color:var(--ok);border-color:rgba(47,107,63,.45);font-size:8px">正常</span></div>
+            <div class="li"><div class="avatar">李</div><div style="flex:1;min-width:0">
+              <div class="t1">lisi</div>
+              <div class="t2">未填邮箱 · 4 个应用</div></div>
+              <span class="tag" style="color:var(--danger);border-color:rgba(165,31,31,.45);font-size:8px">禁用</span></div>
+          </div>
+          <div style="border:1px solid var(--line-2);padding:9px 10px;margin-top:2px">
+            <div class="row" style="margin-bottom:6px"><span style="font-size:11px;font-weight:700;flex:1">chenboss</span><span class="mono" style="font-size:9px;color:var(--faint)">✕</span></div>
+            <div class="grid" style="margin-bottom:8px">
+              <div class="cell"><div class="n" style="font-size:15px">9</div><div class="t">应用</div></div>
+              <div class="cell"><div class="n" style="font-size:15px">312</div><div class="t">终端用户</div></div>
+            </div>
+            <div class="row between" style="font-size:10px;padding:4px 0;border-bottom:1px solid var(--line-3)"><span class="mono" style="color:var(--faint);font-size:9px">会员到期</span><span>2027-03-12</span></div>
+            <div class="row between" style="font-size:10px;padding:4px 0"><span class="mono" style="color:var(--faint);font-size:9px">注册时间</span><span>2026-01-08 14:02</span></div>
+            <div class="btn" style="margin-top:7px">重置密码</div>
+            <div class="btn danger" style="margin-top:5px">删除站长（不可恢复）</div>
+          </div>
+        </div>
+        <div class="pfnav"><div><i>01</i><b>概览</b></div><div class="on"><i>02</i><b>站长</b></div><div><i>03</i><b>应用</b></div><div><i>04</i><b>社区</b></div><div><i>05</i><b>我的</b></div></div>
+      </div></div>
+      <div class="cap"><b>站长管理</b> · 详情抽屉里可改密、调会员、启停、冻结名下应用</div>
+    </div>
+
+    <!-- 7 接口文档 -->
+    <div class="phone">
+      <div class="frame"><div class="screen">
+        <div class="nav">接口文档</div>
+        <div class="body">
+          <div class="card" style="margin-bottom:8px">
+            <div class="row" style="margin-bottom:8px">
+              <div style="font-size:12px;font-weight:600;padding-left:8px;border-left:3px solid var(--accent)">请求基址 / ENDPOINT</div>
+              <div class="badge acc">只读</div>
+            </div>
+            <div class="row" style="background:#fbfaf7;border:1px solid #eeebe2;border-radius:0;padding:7px 10px;margin-bottom:6px">
+              <div style="flex:1;min-width:0">
+                <div class="tiny faint">线上域名</div>
+                <div class="tiny mono" style="margin-top:1px">cloud.lyanxu.cn:106</div>
+              </div>
+              <div class="tiny" style="color:var(--accent)">复制</div>
+            </div>
+            <div class="cellrow" style="height:32px;padding-left:0;padding-right:0"><span class="tiny faint" style="width:56px">用户侧</span><span class="tiny mono">/api/接口名</span></div>
+            <div class="cellrow" style="height:32px;padding-left:0;padding-right:0"><span class="tiny faint" style="width:56px">管理侧</span><span class="tiny mono">/admin/api/接口名</span></div>
+          </div>
+
+          <div class="input" style="margin-bottom:8px">搜索接口名 / 说明</div>
+
+          <div class="seg" style="margin-bottom:8px">
+            <div class="on">用户侧 40</div><div>管理侧 56</div><div>示例</div><div>易错</div>
+          </div>
+
+          <div style="font-size:10px;letter-spacing:1px;color:var(--faint);margin:0 0 5px 2px">公告 / 更新 / 统计 · 7</div>
+          <div class="card flat" style="margin-bottom:8px">
+            <div class="li" style="padding:8px 12px">
+              <div style="flex:1;min-width:0">
+                <div class="code" style="font-size:11.5px">notice_obtain</div>
+                <div class="tiny faint" style="margin-top:2px">取最新公告</div>
+              </div>
+              <div class="badge">GET</div>
+            </div>
+            <div class="li" style="padding:8px 12px">
+              <div style="flex:1;min-width:0">
+                <div class="code" style="font-size:11.5px">app_check_update</div>
+                <div class="tiny faint" style="margin-top:2px">检测更新：比 version_code</div>
+              </div>
+              <div class="badge acc">新增</div>
+            </div>
+            <div class="li" style="padding:8px 12px">
+              <div style="flex:1;min-width:0">
+                <div class="code" style="font-size:11.5px">statistics_obtain</div>
+                <div class="tiny faint" style="margin-top:2px">统计概览</div>
+              </div>
+              <div class="badge">GET</div>
+            </div>
+          </div>
+
+          <div style="font-size:10px;letter-spacing:1px;color:var(--faint);margin:0 0 5px 2px">用户系统 · 17</div>
+          <div class="card flat" style="margin-bottom:8px">
+            <div class="li" style="padding:8px 12px">
+              <div style="flex:1;min-width:0">
+                <div class="code" style="font-size:11.5px">user_login</div>
+                <div class="tiny faint" style="margin-top:2px">终端用户登录</div>
+              </div>
+              <div class="badge">POST</div>
+            </div>
+            <div class="li" style="padding:8px 12px">
+              <div style="flex:1;min-width:0">
+                <div class="code" style="font-size:11.5px">user_register</div>
+                <div class="tiny faint" style="margin-top:2px">注册（可带邀请码）</div>
+              </div>
+              <div class="badge">POST</div>
+            </div>
+            <div class="li" style="padding:8px 12px">
+              <div style="flex:1;min-width:0">
+                <div class="code" style="font-size:11.5px">user_api_coin</div>
+                <div class="tiny faint" style="margin-top:2px">增减金币</div>
+              </div>
+              <div class="badge">POST</div>
+            </div>
+          </div>
+
+          <div style="font-size:10px;letter-spacing:1px;color:var(--faint);margin:0 0 5px 2px">卡密 · 3</div>
+          <div class="card flat">
+            <div class="li" style="padding:8px 12px">
+              <div style="flex:1;min-width:0">
+                <div class="code" style="font-size:11.5px">dense_use</div>
+                <div class="tiny faint" style="margin-top:2px">核销卡密</div>
+              </div>
+              <div class="badge">POST</div>
+            </div>
+            <div class="li" style="padding:8px 12px">
+              <div style="flex:1;min-width:0">
+                <div class="code" style="font-size:11.5px">dense_obtain_list</div>
+                <div class="tiny faint" style="margin-top:2px">我的卡密列表</div>
+              </div>
+              <div class="badge">GET</div>
+            </div>
+          </div>
+        </div>
+        <div class="tabbar"><div>概览</div><div>用户</div><div>卡密</div><div>商品</div><div>我的</div></div>
+      </div></div>
+      <div class="cap"><b>接口文档</b> · 搜索 + 四段分栏，点击条目弹窗复制完整路径</div>
     </div>
   </div>
 
-  <div style="margin-top:34px;padding:16px 18px;background:#fff;border:1px solid var(--line);border-radius:8px;font-size:12.5px;line-height:1.9;color:var(--muted)">
+  <div style="margin-top:34px;padding:16px 18px;background:#fff;border:1px solid var(--line);border-radius:0;font-size:12.5px;line-height:1.9;color:var(--muted)">
     <b style="color:var(--ink)">说明：</b>这是纯 HTML/CSS 的静态界面预览，用来快速看版式；输入框、按钮都不可交互。<br>
     真实可交互的版本请用 HBuilderX 打开 <span class="mono">mobile/</span> 目录运行到浏览器或手机：登录走
     <span class="mono">/admin/api/login</span>（站长账号），登录后进入站长管理台。

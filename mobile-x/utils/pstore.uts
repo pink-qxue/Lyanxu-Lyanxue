@@ -1,0 +1,87 @@
+import { toStr } from '@/utils/format.uts'
+
+const KEY = 'lyx.mobile.platform'
+
+/**
+ * 平台管理员登录态（与站长登录态完全隔离）
+ *
+ * 两套令牌互不覆盖：
+ *   站长   → lyx.mobile.admin    / request(..., { scope: 'boss' })
+ *   平台   → lyx.mobile.platform / request(..., { scope: 'platform' })
+ *
+ * 后端令牌带 scope 字段，站长令牌调 /platform/api/** 会被拒，
+ * 反之亦然，所以这里必须分开存。
+ */
+export type PlatformState = {
+  token: string
+  admin: any
+}
+
+function read(): UTSJSONObject {
+  try {
+    const v = uni.getStorageSync(KEY)
+    if (v == null || v == '') return {} as UTSJSONObject
+    if (typeof v == 'string') return JSON.parse(v as string) as UTSJSONObject
+    return v as UTSJSONObject
+  } catch (e) {
+    return {} as UTSJSONObject
+  }
+}
+
+const savedObj: UTSJSONObject = read()
+
+export const pstore = reactive({
+  token: toStr(savedObj['token']),
+  admin: savedObj['admin'] as any,
+} as PlatformState)
+
+function persist(): void {
+  try {
+    uni.setStorageSync(KEY, JSON.stringify({ token: pstore.token, admin: pstore.admin }))
+  } catch (e) {}
+}
+
+export function isPlatformLogin(): boolean {
+  return pstore.token != ''
+}
+
+export function savePlatformAuth(token: string = '', admin: any | null = null): void {
+  if (token != '') pstore.token = token
+  if (admin != null) pstore.admin = admin
+  persist()
+}
+
+export function patchPlatformAdmin(patch: any): void {
+  const patchObj: UTSJSONObject = patch as UTSJSONObject
+  const cur: UTSJSONObject = pstore.admin == null ? ({} as UTSJSONObject) : (pstore.admin as UTSJSONObject)
+  const next: UTSJSONObject = {}
+  UTSJSONObject.keys(cur).forEach((k: string) => {
+    next[k] = cur[k]
+  })
+  UTSJSONObject.keys(patchObj).forEach((k: string) => {
+    next[k] = patchObj[k]
+  })
+  pstore.admin = next
+  persist()
+}
+
+export function clearPlatformAuth(): void {
+  pstore.token = ''
+  pstore.admin = {}
+  try {
+    uni.removeStorageSync(KEY)
+  } catch (e) {}
+}
+
+/** 是否 owner（超管）：删站长、删应用、迁移、管平台账号只有 owner 能做 */
+export function isOwner(): boolean {
+  const a: UTSJSONObject | null = pstore.admin as UTSJSONObject | null
+  return a != null && toStr(a['role']) == 'owner'
+}
+
+/** 平台管理员显示名 */
+export function platformName(): string {
+  const a: UTSJSONObject | null = pstore.admin as UTSJSONObject | null
+  if (a == null) return ''
+  return toStr(a['nickname']) != '' ? toStr(a['nickname']) : toStr(a['username'])
+}

@@ -14,6 +14,12 @@ function hmac(data) {
   return crypto.createHmac('sha256', config.token.secret).update(data).digest('base64url')
 }
 
+/**
+ * scope 区分两层后台：
+ *   'boss'     —— 站长（admin 表）
+ *   'platform' —— 平台最终管理员（platform_admins 表）
+ * 两层令牌互不通用：平台令牌不能冒充站长操作其应用，站长令牌也进不了平台后台。
+ */
 export function signToken(payload, ttlHours = config.token.ttlHours) {
   const body = { ...payload, exp: Math.floor(Date.now() / 1000) + ttlHours * 3600 }
   const head = b64u(JSON.stringify({ alg: 'HS256', typ: 'JWT' }))

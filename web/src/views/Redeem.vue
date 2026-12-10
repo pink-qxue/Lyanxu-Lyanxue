@@ -14,6 +14,36 @@ const filter = ref({ type: '', status: '' })
 const genForm = ref({ type: 'coin', amount: 100, count: 10, expires_days: 0, note: '' })
 const generated = ref([])
 
+/* 平台卡密兑换会员 */
+const vipCode = ref('')
+const vipBusy = ref(false)
+const vipInfo = ref({ vip: false, viptime: 0, list: [] })
+
+async function loadVip() {
+  const r = await post('/admin/api/vip_cards', {})
+  if (r.code === '1') {
+    vipInfo.value = { vip: r.vip === 'true', viptime: r.viptime || 0, list: r.list || [] }
+    if (store.admin) {
+      store.admin.vip = r.vip
+      store.admin.viptime = r.viptime || 0
+    }
+  }
+}
+
+async function redeemVip() {
+  if (!vipCode.value) return toast.error('请输入卡密')
+  vipBusy.value = true
+  try {
+    const r = await call('/admin/api/vip_redeem', { code: vipCode.value })
+    if (r.code === '1') {
+      vipCode.value = ''
+      await loadVip()
+    }
+  } finally {
+    vipBusy.value = false
+  }
+}
+
 async function load() {
   if (!appid.value) return
   const r = await post('/admin/api/dense_obtain_list', {
@@ -54,10 +84,55 @@ function copy(text) {
 const statusBadge = (s) => ({ unused: 'green', used: 'gray', revoked: 'red', expired: 'amber' }[s] || 'gray')
 const statusText = (s) => ({ unused: '未使用', used: '已使用', revoked: '已作废', expired: '已过期' }[s] || s)
 
-onMounted(load)
+onMounted(() => {
+  loadVip()
+  load()
+})
 </script>
 
 <template>
+  <!-- 兑换会员：平台发放的卡密，加到本账号，与是否已建应用无关 -->
+  <div class="card" style="margin-bottom:16px">
+    <div class="card-head">
+      <h2>兑换会员</h2>
+      <div class="spacer"></div>
+      <span class="card-sub">输入平台发放的卡密，会员时长直接加到这个账号</span>
+    </div>
+    <div class="row">
+      <div class="field grow">
+        <label>卡密</label>
+        <input v-model.trim="vipCode" placeholder="XXXX-XXXX-XXXX" @keyup.enter="redeemVip" />
+      </div>
+      <div class="field">
+        <button class="btn primary" :disabled="vipBusy" @click="redeemVip">{{ vipBusy ? '兑换中…' : '兑换' }}</button>
+      </div>
+    </div>
+
+    <div class="flex" style="align-items:center;gap:8px;margin-top:12px">
+      <span class="small muted">当前会员</span>
+      <span v-if="vipInfo.viptime" class="badge green">{{ fmtTime(vipInfo.viptime) }} 到期</span>
+      <span v-else class="badge gray">未开通</span>
+    </div>
+
+    <div v-if="vipInfo.list.length" style="margin-top:14px">
+      <div class="small muted" style="margin-bottom:6px">最近兑换</div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>卡密</th><th>天数</th><th>兑换时间</th></tr>
+          </thead>
+          <tbody>
+            <tr v-for="r in vipInfo.list" :key="r.id">
+              <td class="mono">{{ r.code }}</td>
+              <td>+{{ r.days }} 天</td>
+              <td class="small nowrap">{{ r.used_at ? fmtTime(r.used_at) : '-' }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
   <div v-if="!appid" class="card"><div class="empty">请先在「我的应用」创建应用</div></div>
 
   <template v-else>

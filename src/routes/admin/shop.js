@@ -80,6 +80,17 @@ export default function register(app) {
     return ok('发布成功', { id })
   })
 
+  /* 商品详情（编辑页用，避免为一条记录拉全量列表） */
+  route(app, '/admin/api/shop_obtain_details', async (p, request) => {
+    const s = await requireApp(request, p)
+    if (!s.ok) return s.res
+    const err = requireFields(p, [['id', '商品ID']])
+    if (err) return err
+    const row = await db('shop_items').where({ id: S(p.id), app_id: s.app.id }).first()
+    if (!row) return fail('商品不存在')
+    return ok('获取成功', { item: view(row) })
+  })
+
   /* 修改商品 */
   route(app, '/admin/api/shop_api_modify', async (p, request) => {
     const s = await requireApp(request, p)

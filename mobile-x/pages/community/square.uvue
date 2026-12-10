@@ -1,0 +1,615 @@
+<template>
+  <view class="page" :class="themeCls" >
+    <!-- 板块横滑 -->
+    <scroll-view scroll-x class="boards" :show-scrollbar="false">
+      <view class="board" :class="{ on: boardId === '' }" @click="pick('')" hover-class="hov">
+        <text class="board-name">全部</text>
+      </view>
+          <view v-for="b in boards" :key="b.id" class="board" :class="{ on: boardId === b.id }" @click="pick(b.id)" hover-class="hov">
+        <text class="board-name ellipsis">{{ b.name }}</text>
+        <text class="board-n mono">{{ b.posts }}</text>
+      </view>
+    </scroll-view>
+
+    <!-- 搜索 + 发帖 -->
+    <view class="bar">
+      <input
+        class="input bar-input"
+        v-model="kw"
+        placeholder="搜标题 / 内容 / 作者"
+        placeholder-class="placeholder"
+        confirm-type="search"
+        @confirm="reload"
+      />
+      <button class="btn btn-sm btn-primary" @click="openCompose">发帖</button>
+    </view>
+
+    <view class="seg">
+      <view class="seg-item" :class="{ on: sort === 'active' }" @click="setSort('active')" hover-class="hov"><text>最新回复</text></view>
+      <view class="seg-item" :class="{ on: sort === 'new' }" @click="setSort('new')" hover-class="hov"><text>最新发布</text></view>
+      <view class="seg-item" :class="{ on: sort === 'hot' }" @click="setSort('hot')" hover-class="hov"><text>最热</text></view>
+    </view>
+
+    <!-- 帖子流 -->
+    <view class="card card-flat">
+      <view v-if="!posts.length" class="empty"><text>{{ loading ? 'LOADING…' : '还没有帖子，来发第一条' }}</text></view>
+      <view v-for="p in posts" :key="p.id" class="li post" @click="openPost(p)" hover-class="hov">
+        <view class="grow">
+          <view class="row" style="flex-wrap: wrap">
+            <text v-if="p.pinned" class="tag pin">置顶</text>
+            <text v-if="p.spotlight" class="tag star">精华</text>
+            <text v-if="p.locked" class="tag lock">锁定</text>
+            <text class="post-title ellipsis">{{ p.title }}</text>
+          </view>
+          <view class="post-ex ellipsis"><text>{{ p.excerpt }}</text></view>
+          <view class="post-meta mono">
+            <text class="board-tag">{{ p.board }}</text><text>
+            · {{ p.author }}</text><text v-if="p.role === 'platform'" class="plat-inline">（平台）</text><text>
+            · {{ p.replies }} 回 · {{ p.likes }} 赞
+          </text></view>
+        </view>
+      </view>
+    </view>
+
+    <view class="pager" v-if="total > size">
+      <button class="btn btn-sm btn-ghost" :class="{ 'btn-disabled': page <= 1 }" @click="turn(-1)">上一页</button>
+      <text class="tiny mono muted">{{ page }} / {{ maxPage }}</text>
+      <button class="btn btn-sm btn-ghost" :class="{ 'btn-disabled': page >= maxPage }" @click="turn(1)">下一页</button>
+    </view>
+
+    <!-- 发帖 -->
+    <view v-if="compose" class="mask" @click="compose = null" hover-class="hov">
+      <view class="sheet" @click.stop hover-class="hov">
+        <view class="sheet-hd">
+          <view class="sheet-title grow"><text>发布新帖</text></view>
+          <text class="sheet-x mono" @click="compose = null">✕</text>
+        </view>
+        <scroll-view scroll-y class="sheet-body">
+          <view class="field">
+            <view class="label"><text>板块</text></view>
+            <view class="row gap" style="flex-wrap: wrap">
+              <view
+                v-for="b in boards"
+                :key="b.id"
+                class="chip"
+                :class="{ on: composeForm.board_id === b.id }"
+                @click="setBoardId(b.id)" hover-class="hov"
+              ><text>
+                {{ b.name }}
+              </text></view>
+            </view>
+          </view>
+          <view class="field">
+            <view class="label"><text>标题</text></view>
+            <input class="input" v-model="composeForm.title" placeholder="一句话说清主题" placeholder-class="placeholder" />
+          </view>
+          <view class="field">
+            <view class="label"><text>正文</text></view>
+            <textarea class="textarea" v-model="composeForm.content" placeholder="详细描述…" placeholder-class="placeholder" />
+          </view>
+          <button class="btn btn-primary btn-block" @click="submitPost">发布</button>
+        </scroll-view>
+      </view>
+    </view>
+
+    <!-- 帖子详情 -->
+    <view v-if="cur" class="mask" @click="closePost" hover-class="hov">
+      <view class="sheet" @click.stop hover-class="hov">
+        <view class="sheet-hd">
+          <view class="grow">
+            <view class="sheet-title"><text>{{ curTitle }}</text></view>
+            <view class="tiny faint mono"><text>
+              {{ curMeta }}
+            </text></view>
+          </view>
+          <text class="sheet-x mono" @click="closePost">✕</text>
+        </view>
+
+        <scroll-view scroll-y class="sheet-body">
+          <view v-if="detailLoading" class="empty"><text>读取中…</text></view>
+
+          <template v-else-if="detail">
+            <view class="content"><text>{{ postObj.content }}</text></view>
+
+            <view class="row gap" style="margin-top: 22rpx">
+              <button class="btn btn-sm" :class="detailLiked ? 'btn-primary' : ''" @click="like('post', cur?.id)">
+                {{ detailLiked ? '已赞' : '点赞' }} {{ postObj.likes }}
+              </button>
+              <button
+                v-if="postObj.mine"
+                class="btn btn-sm btn-danger"
+                @click="removePost"
+              >
+                删除
+              </button>
+              <view class="grow"></view>
+              <text class="tiny faint mono">{{ postObj.views }} 次浏览</text>
+            </view>
+
+            <view class="divider"></view>
+            <view class="label"><text>回复 / {{ replyList.length }}</text></view>
+            <view v-if="!replyList.length" class="tiny faint" style="padding: 10rpx 0"><text>还没有回复</text></view>
+            <view v-for="r in replyList" :key="r.id" class="reply">
+              <view class="row between">
+                <text class="small strong">
+                  {{ r.author }}<text v-if="r.role === 'platform'" class="plat-inline">（平台）</text>
+                </text>
+                  <text class="tiny faint mono">{{ fmtTime(r.time) }}</text>
+              </view>
+              <view class="small" style="margin-top: 6rpx"><text>{{ r.content }}</text></view>
+              <view class="row" style="margin-top: 8rpx">
+                <text class="tiny mono" :class="r.liked ? 'hot' : 'faint'" @click="like('reply', r.id)">
+                  ♥ {{ r.liked ? '已赞' : '赞' }}
+                </text>
+                <text class="tiny faint mono" @click="replyTo(r)">回复</text>
+              </view>
+            </view>
+
+            <view class="divider"></view>
+            <view v-if="postObj.locked" class="tiny faint" style="padding: 10rpx 0"><text>
+              该帖已被锁定，暂时无法回复
+            </text></view>
+            <template v-else>
+              <view v-if="replyTarget" class="tiny faint" style="margin-bottom: 10rpx"><text>
+                回复 @{{ replyTarget?.author }}
+                </text><text class="mono" style="margin-left: 10rpx" @click="replyTarget = null">取消</text>
+              </view>
+              <view class="field">
+                <textarea class="textarea" v-model="replyTxt" :placeholder="replyTarget ? '回复内容…' : '说点什么…'" placeholder-class="placeholder" />
+              </view>
+              <button class="btn btn-primary btn-block" @click="sendReply">发送</button>
+            </template>
+          </template>
+        </scroll-view>
+      </view>
+    </view>
+  </view>
+</template>
+
+<script setup lang="uts">
+import { themeCls } from '@/utils/theme.uts'
+import { onLoad, onShow, onPullDownRefresh } from '@dcloudio/uni-app'
+import {
+  squareBoards,
+  squarePosts,
+  squarePost,
+  squareCreate,
+  squareReply,
+  squareLike,
+  squareDelete,
+} from '@/utils/platform-api.uts'
+import { isLogin } from '@/utils/store.uts'
+import { datetime, confirm, toast, toNum, toArr, toStr, toObj } from '@/utils/format.uts'
+
+/** 站长身份：接口走 /admin/api/square_* */
+const AS = 'boss'
+
+const boards = ref<Array<UTSJSONObject>>([])
+const boardId = ref('')
+const sort = ref('active')
+const kw = ref('')
+const page = ref(1)
+const size = 15
+const total = ref(0)
+const posts = ref<Array<UTSJSONObject>>([])
+const loading = ref(false)
+
+const maxPage = computed(() => Math.max(1, Math.ceil(total.value / size)))
+
+type ComposeForm = {
+  board_id: string
+  title: string
+  content: string
+}
+
+const compose = ref<any | null>(null)
+const composeForm = reactive({ board_id: '', title: '', content: '' } as ComposeForm)
+
+const cur = ref<UTSJSONObject | null>(null)
+const detail = ref<UTSJSONObject | null>(null)
+const detailLoading = ref(false)
+const replyTxt = ref('')
+const replyTarget = ref<UTSJSONObject | null>(null)
+
+const curTitle = computed((): string => cur.value == null ? '' : toStr((cur.value as UTSJSONObject)['title']))
+const curMeta = computed((): string => {
+  if (cur.value == null) return ''
+  const c = cur.value as UTSJSONObject
+  return toStr(c['board']) + ' · ' + toStr(c['author']) + ' · ' + datetime(c['time'])
+})
+
+const postObj = ref<UTSJSONObject>({})
+const replyList = ref<Array<UTSJSONObject>>([])
+const detailLiked = ref(false)
+
+function syncDetail() {
+  if (detail.value == null) {
+    postObj.value = {}
+    replyList.value = []
+    detailLiked.value = false
+    return
+  }
+  const d = detail.value as UTSJSONObject
+  postObj.value = toObj(d['post'])
+  replyList.value = toArr(d['replies'])
+  detailLiked.value = d['liked'] === true
+}
+
+async function loadBoards() {
+  try {
+    const r = await squareBoards(AS)
+    boards.value = toArr(r.list)
+    if (!composeForm.board_id) {
+      const b0 = boards.value[0] as UTSJSONObject | null
+      composeForm.board_id = toStr(b0?.id)
+    }
+  } catch (e) {}
+}
+
+async function load() {
+  if (!isLogin()) return
+  loading.value = true
+  try {
+    const r = await squarePosts(AS, { board_id: boardId.value, keyword: kw.value, sort: sort.value, page: page.value, size })
+    posts.value = toArr(r.list)
+    total.value = toNum(r.total)
+  } catch (e) {
+  } finally {
+    loading.value = false
+  }
+}
+
+function reload() {
+  page.value = 1
+  load()
+}
+
+function fmtTime( ts: any | null): string {
+  return datetime(ts)
+}
+
+function setBoardId( id: any | null) {
+  composeForm.board_id = toStr(id)
+}
+
+function pick( id: any | null) {
+  boardId.value = toStr(id)
+  reload()
+}
+
+function setSort( s: any | null) {
+  sort.value = toStr(s)
+  reload()
+}
+
+function turn( d: number) {
+  const next = page.value + d
+  if (next < 1 || next > maxPage.value) return
+  page.value = next
+  load()
+}
+
+function openCompose() {
+  composeForm.title = ''
+  composeForm.content = ''
+  if (!composeForm.board_id) {
+    const b0 = boards.value[0] as UTSJSONObject | null
+    composeForm.board_id = toStr(b0?.id)
+  }
+  compose.value = true
+}
+
+async function submitPost() {
+  if (!composeForm.title.trim()) return toast('标题不能为空')
+  if (!composeForm.content.trim()) return toast('正文不能为空')
+  try {
+    await squareCreate(AS, {
+      board_id: composeForm.board_id,
+      title: composeForm.title.trim(),
+      content: composeForm.content.trim(),
+    })
+    toast('已发布')
+    compose.value = null
+    reload()
+  } catch (e) {}
+}
+
+async function openPost( p: UTSJSONObject) {
+  cur.value = p
+  detail.value = null
+  detailLoading.value = true
+  replyTxt.value = ''
+  replyTarget.value = null
+  try {
+    detail.value = await squarePost(AS, toStr(p.id))
+    syncDetail()
+  } catch (e) {
+  } finally {
+    detailLoading.value = false
+  }
+}
+
+function closePost() {
+  cur.value = null
+  detail.value = null
+  replyTarget.value = null
+  syncDetail()
+}
+
+async function refreshPost() {
+  const pid = toStr(cur.value?.id)
+  detail.value = await squarePost(AS, pid)
+  cur.value = toObj(detail.value?.post)
+  syncDetail()
+}
+
+async function like( type: string, id: any | null) {
+  const key = toStr(id)
+  try {
+    const r = await squareLike(AS, key, type)
+    if (type == 'post' && detail.value != null) {
+      const d = detail.value as UTSJSONObject
+      d['liked'] = r.liked === 'true'
+      const p = toObj(d['post'])
+      p['likes'] = r.likes
+      const c = cur.value
+      if (c != null) c['likes'] = r.likes
+    } else if (detail.value != null) {
+      const d = detail.value as UTSJSONObject
+      const one = toArr(d['replies']).find((x) => x.id == key)
+      if (one != null) one['liked'] = !(one['liked'] === true)
+    }
+    syncDetail()
+  } catch (e) {}
+}
+
+function replyTo( r: any | null) {
+  replyTarget.value = toObj(r)
+  replyTxt.value = ''
+}
+
+async function sendReply() {
+  if (!replyTxt.value.trim()) return toast('请输入回复内容')
+  try {
+    await squareReply(AS, {
+      post_id: toStr(cur.value?.id),
+      content: replyTxt.value.trim(),
+      parent_id: toStr(replyTarget.value?.id),
+    })
+    replyTxt.value = ''
+    replyTarget.value = null
+    toast('已回复')
+    await refreshPost()
+    await load()
+  } catch (e) {}
+}
+
+async function removePost() {
+  if (!(await confirm('删除后不再显示，确定？', '删除帖子'))) return
+  try {
+    await squareDelete(AS, toStr(cur.value?.id))
+    toast('已删除')
+    closePost()
+    await load()
+  } catch (e) {}
+}
+
+/** 从首页带过来的帖子 id：列表加载完后自动展开详情 */
+let pendingId = ''
+
+onLoad((q) => {
+  const o = q as UTSJSONObject
+  if (o['id'] != null) pendingId = toStr(o['id'])
+})
+
+onShow(async () => {
+  if (!isLogin()) return
+  await loadBoards()
+  await load()
+  if (pendingId != '') {
+    const id = pendingId
+    pendingId = ''
+    // 优先用列表里已有的一条，省一次请求；列表没有就按 id 取
+    const hit = posts.value.find((x) => x.id == id)
+    openPost(hit != null ? hit : ({ id: id } as UTSJSONObject))
+  }
+})
+
+async function doRefresh() {
+  await load()
+  uni.stopPullDownRefresh()
+}
+
+onPullDownRefresh(() => {
+  doRefresh()
+})
+</script>
+
+<style>
+.boards {
+  white-space: nowrap;
+  margin-bottom: 16rpx;
+}
+
+.board {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  height: 66rpx;
+  padding: 0 20rpx;
+  margin-right: 10rpx;
+  border: 1rpx solid rgba(20, 22, 15, 0.12);
+  background-color: #eaeef7;
+}
+
+.board.on {
+  background-color: #131a30;
+  border-color: #131a30;
+}
+
+.board.on .board-name, .board.on .board-n {
+  color: #e7ebf4;
+}
+
+.board-name {
+  font-size: 25rpx;
+  color: #131a30;
+  max-width: 220rpx;
+}
+
+.board-n {
+  font-size: 19rpx;
+  color: #9a9e90;
+}
+
+.bar {
+  display: flex;
+  flex-direction: row;
+  margin-bottom: 16rpx;
+}
+
+.bar-input {
+  flex: 1;
+  height: 76rpx;
+}
+
+.pager {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  padding: 20rpx 0;
+}
+
+.post {
+  align-items: flex-start;
+  padding: 22rpx 24rpx;
+}
+
+.post-title {
+  font-size: 27rpx;
+  font-weight: 600;
+  flex: 1;
+  min-width: 0;
+}
+
+.post-ex {
+  font-size: 23rpx;
+  color: #6b6f62;
+  margin-top: 6rpx;
+}
+
+.post-meta {
+  font-size: 20rpx;
+  color: #9a9e90;
+  margin-top: 8rpx;
+}
+
+.board-tag {
+  color: #0eb58a;
+}
+
+.plat-inline {
+  color: #4b3f8f;
+  font-family: 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 18rpx;
+}
+
+.tag {
+  font-size: 18rpx;
+  line-height: 30rpx;
+  padding: 0 8rpx;
+  border: 1rpx solid rgba(20, 22, 15, 0.22);
+  font-family: 'SF Mono', Menlo, Consolas, monospace;
+  letter-spacing: 1rpx;
+  flex-shrink: 0;
+}
+
+.tag.pin {
+  border-color: rgba(165, 31, 31, 0.4);
+  color: #a51f1f;
+}
+
+.tag.star {
+  border-color: rgba(138, 90, 0, 0.4);
+  color: #8a5a00;
+}
+
+.tag.lock {
+  color: #6b6f62;
+}
+
+.chip {
+  padding: 10rpx 18rpx;
+  border: 1rpx solid rgba(20, 22, 15, 0.12);
+  font-size: 24rpx;
+  color: #6b6f62;
+}
+
+.chip.on {
+  background-color: #0eb58a;
+  border-color: #0eb58a;
+  color: #eaeef7;
+}
+
+.mask {
+  position: fixed;
+  inset: 0;
+  z-index: 800;
+  background-color: rgba(20, 22, 15, 0.42);
+  display: flex;
+  flex-direction: row;
+  align-items: flex-end;
+}
+
+.sheet {
+  width: 100%;
+  max-height: 0;
+  background-color: #eaeef7;
+  border-top: 3rpx solid #0eb58a;
+  display: flex;
+  flex-direction: column;
+}
+
+.sheet-hd {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  padding: 24rpx 26rpx 18rpx;
+  border-bottom: 1rpx solid rgba(20, 22, 15, 0.12);
+}
+
+.sheet-title {
+  font-size: 30rpx;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.sheet-x {
+  font-size: 30rpx;
+  color: #6b6f62;
+  padding: 8rpx 12rpx;
+}
+
+.sheet-body {
+  padding: 22rpx 26rpx 40rpx;
+  flex: 1;
+  overflow: hidden;
+}
+
+.content {
+  font-size: 26rpx;
+  line-height: 1.75;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.reply {
+  padding: 16rpx 0;
+  border-bottom: 1rpx solid rgba(20, 22, 15, 0.06);
+}
+
+.hot {
+  color: #0eb58a;
+}
+</style>
